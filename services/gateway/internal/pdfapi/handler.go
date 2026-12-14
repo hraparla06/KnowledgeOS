@@ -20,6 +20,7 @@ const maxPDF = 20 << 20
 
 var (
 	ErrInvalid  = errors.New("invalid request")
+	ErrJobState = errors.New("job state does not allow this action")
 	ErrConflict = errors.New("idempotency key conflict")
 	ErrNotFound = errors.New("resource unavailable")
 )
@@ -70,6 +71,8 @@ type SearchResult struct {
 }
 
 type Backend interface {
+	JobEvents(context.Context, string, int64) ([]JobEvent, error)
+	ControlJob(context.Context, string, string) error
 	Import(context.Context, ImportRequest) (ImportResult, error)
 	Job(context.Context, string) (JobResult, error)
 	Search(context.Context, SearchRequest) (SearchResult, error)
@@ -100,6 +103,18 @@ func NewHandler(token string, backend Backend) http.Handler {
 		}
 		result, err := backend.Import(r.Context(), input)
 		writeResult(w, http.StatusAccepted, result, err)
+	}))
+	for _, action := range []string{"cancel", "retry"} {
+		mux.HandleFunc("POST /v1/jobs/{id}/"+action, authorized(func(w http.ResponseWriter, r *http.Request) {
+			if err := backend.ControlJob(r.Context(), r.PathValue("id"), action); err != nil {
+				writeError(w, err)
+				return
+			}
+			w.WriteHeader(http.StatusNoContent)
+		}))
+	}
+	mux.HandleFunc("GET /v1/jobs/{id}/events", authorized(func(w http.ResponseWriter, r *http.Request) {
+		streamJobEvents(backend, w, r)
 	}))
 	mux.HandleFunc("GET /v1/jobs/{id}", authorized(func(w http.ResponseWriter, r *http.Request) {
 		result, err := backend.Job(r.Context(), r.PathValue("id"))
@@ -198,6 +213,8 @@ func writeError(w http.ResponseWriter, err error) {
 		status, message = http.StatusRequestEntityTooLarge, "request exceeds size limit"
 	case errors.Is(err, ErrInvalid):
 		status, message = http.StatusBadRequest, ErrInvalid.Error()
+	case errors.Is(err, ErrJobState):
+		status, message = http.StatusConflict, ErrJobState.Error()
 	case errors.Is(err, ErrConflict):
 		status, message = http.StatusConflict, ErrConflict.Error()
 	case errors.Is(err, ErrNotFound):

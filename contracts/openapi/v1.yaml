@@ -61,9 +61,35 @@ paths:
                 properties:
                   job_id: {type: string, format: uuid}
                   source_version_id: {type: string, format: uuid}
-                  state: {enum: [queued, running, succeeded, failed]}
+                  state: {enum: [queued, running, succeeded, failed, cancelled]}
         '401': {description: Invalid session}
         '404': {description: Job unavailable}
+  /v1/jobs/{id}/cancel:
+    post:
+      operationId: cancelJob
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: {type: string, format: uuid}
+      responses:
+        '204': {description: Job state updated}
+        '401': {description: Invalid session}
+        '404': {description: Job unavailable}
+        '409': {description: Job state does not allow this action}
+  /v1/jobs/{id}/retry:
+    post:
+      operationId: retryJob
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: {type: string, format: uuid}
+      responses:
+        '204': {description: Job state updated}
+        '401': {description: Invalid session}
+        '404': {description: Job unavailable}
+        '409': {description: Job state does not allow this action}
   /v1/search:
     post:
       operationId: searchEvidence

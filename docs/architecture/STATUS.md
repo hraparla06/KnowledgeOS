@@ -151,3 +151,21 @@ The user approved installing Phase 0 dependencies. HTTPS reachability checks fro
 
 - The expanded Mac terminal smoke test passed. Two native PDFs and one image-only PDF returned searchable page evidence through the authenticated gateway. The image-only fixture exercises Tesseract. The Compose stack shut down successfully.
 - Added `scripts/knowledgeos` for the same import, job status, and search routes exercised by the PDF stack. Shell syntax and CLI help passed. The wrapper commands themselves were not exercised against the live stack.
+
+## Phase 2 — durable orchestration
+
+- Added a persisted retry budget and terminal failure when the final lease expires. Database cancellation fences late completion. Explicit retry preserves the monotonic attempt counter and allocates a fresh budget only for failed jobs.
+- Added PostgreSQL assertions for lease exhaustion, cross-tenant cancellation, late completion, and fencing-token monotonicity. The Docker-backed assertions are pending because this session cannot open the Docker socket.
+- Remaining: expose job controls, dependency-aware stages, reusable artifacts, durable progress delivery, and crash/restart verification. Keep implementation and verification in at least two local commits.
+- Added authenticated cancel and retry routes and CLI commands. The focused gateway test reproduced the missing routes before implementation. `make test-go test-contracts`, CLI syntax/help, and `git diff --check` passed. Live PostgreSQL-backed route verification remains pending.
+- Added optional tenant-scoped extraction reuse keyed by source checksum and an explicit extractor profile. References are written atomically and reused only when the manifest hash is valid. Bump the Compose profile when extraction behavior or OCR package inputs change. The focused test failed on missing code, then the Go and contract suites passed. The recovery SQL also asserts that a stale attempt cannot complete after reassignment.
+- Added a transactional job event log and an authenticated SSE route that resumes from `Last-Event-ID`. Streams use the gateway's bounded request window, allowing clients to reconnect. Added SQL lifecycle assertions and a gateway test for invalid cursors.
+- The PDF stack smoke test now has a restart mode that stops the orchestrator before import, restarts NATS, and verifies that the pending imports become searchable when the orchestrator returns. Go, contract, shell syntax, and whitespace checks passed. Docker rejected socket access before SQL execution in this session.
+
+### Phase 2 live verification
+
+- The supplied Mac terminal run passed the PostgreSQL migration and assertion harness, including retries, cancellation, fencing and durable job history. The restart smoke passed for two native PDFs and one scanned PDF imported while the orchestrator was stopped, then picked up after NATS restarted. This verifies unpublished outbox recovery. It does not exercise a crash after a worker writes its manifest.
+- The smoke script now also checks replay of published job events using the HTTP cursor. That additional assertion has not run against Docker yet.
+
+- Added opt-in worker crash coverage to the PDF smoke harness. A test-only worker wrapper pauses after writing its first manifest. The harness kills the orchestrator, expires the abandoned claim in the disposable database, restarts the process, and checks that attempt two publishes successfully. Shell syntax and whitespace checks passed. This drill and SSE replay still need a live Docker run.
+- The combined Mac terminal restart and worker-crash drill passed. It recovered the abandoned extraction on attempt two, published all three PDFs, and replayed job events from an HTTP cursor. General DAG scheduling and the full Phase 2 gate remain open.

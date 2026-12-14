@@ -225,3 +225,29 @@ func readManifest(root, digest, version string) ([]Hit, error) {
 	}
 	return hits, nil
 }
+
+func (backend PostgresBackend) ControlJob(ctx context.Context, id, action string) error {
+	if !uuid.MatchString(id) {
+		return ErrNotFound
+	}
+	var query string
+	switch action {
+	case "cancel":
+		query = "SELECT orchestrator.cancel_pdf_job($1, $2)"
+	case "retry":
+		query = "SELECT orchestrator.retry_pdf_job($1, $2)"
+	default:
+		return ErrInvalid
+	}
+	var applied bool
+	if err := backend.Jobs.QueryRowContext(ctx, query, localTenant, id).Scan(&applied); err != nil {
+		return err
+	}
+	if applied {
+		return nil
+	}
+	if _, err := backend.Job(ctx, id); err != nil {
+		return err
+	}
+	return ErrJobState
+}

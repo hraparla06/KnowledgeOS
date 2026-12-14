@@ -6,6 +6,8 @@ usage() {
 Usage:
   scripts/knowledgeos import PDF SOURCE_KEY REQUEST_KEY
   scripts/knowledgeos status JOB_ID
+  scripts/knowledgeos cancel JOB_ID
+  scripts/knowledgeos retry JOB_ID
   scripts/knowledgeos search QUERY
 
 Set KNOWLEDGEOS_SESSION_TOKEN for the local gateway.
@@ -16,7 +18,7 @@ USAGE
 case "${1:-}" in
     -h|--help|'') usage; exit 0 ;;
     import) [ "$#" -eq 4 ] || { usage >&2; exit 2; } ;;
-    status|search) [ "$#" -eq 2 ] || { usage >&2; exit 2; } ;;
+    status|search|cancel|retry) [ "$#" -eq 2 ] || { usage >&2; exit 2; } ;;
     *) usage >&2; exit 2 ;;
 esac
 
@@ -35,9 +37,13 @@ case "$1" in
             --form-string "source_key=$3" -F 'file=@-;filename=source.pdf;type=application/pdf' \
             "$url/v1/sources/import" < "$2"
         ;;
-    status)
+    status|cancel|retry)
         case "$2" in ''|*[!0123456789abcdefABCDEF-]*) exit 2 ;; esac
-        api "$url/v1/jobs/$2"
+        if [ "$1" = status ]; then
+            api "$url/v1/jobs/$2"
+        else
+            api -X POST "$url/v1/jobs/$2/$1"
+        fi
         ;;
     search)
         body=$(python3 -c 'import json,sys; print(json.dumps({"collection_ids":[sys.argv[1]],"query":sys.argv[2]}))' \

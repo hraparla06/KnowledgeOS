@@ -8,6 +8,9 @@ export KNOWLEDGEOS_PORT="${KNOWLEDGEOS_PORT:-18081}"
 scratch=$(mktemp -d)
 project="knowledgeos-pdf-smoke-$(date +%s)-$$"
 compose() {
+    if [ "${KNOWLEDGEOS_TEST_CRASH:-0}" = 1 ]; then
+        set -- -f "$scratch/crash.yaml" "$@"
+    fi
     docker compose -p "$project" -f compose.yaml -f compose.pdf.yaml "$@"
 }
 cleanup() {
@@ -21,6 +24,27 @@ cleanup() {
 trap cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
+
+if [ "${KNOWLEDGEOS_TEST_CRASH:-0}" = 1 ]; then
+    cat > "$scratch/worker-pause" <<'SH'
+#!/bin/sh
+set -eu
+result=$(/opt/worker-python/bin/python "$@")
+if mkdir /artifacts/.crash-drill-ready 2>/dev/null; then
+    sleep 90
+fi
+printf '%s\n' "$result"
+SH
+    chmod 755 "$scratch/worker-pause"
+    cat > "$scratch/crash.yaml" <<YAML
+services:
+  orchestrator:
+    environment:
+      KNOWLEDGEOS_WORKER_PYTHON: /worker-pause
+    volumes:
+      - "$scratch/worker-pause:/worker-pause:ro"
+YAML
+fi
 
 PYTHONPATH=services/worker/tests python3 -B - "$scratch" <<'PY'
 import sys
@@ -42,11 +66,35 @@ api() {
     curl -fsS --max-time 10 -H "Authorization: Bearer $KNOWLEDGEOS_SESSION_TOKEN" "$@"
 }
 
+if [ "${KNOWLEDGEOS_TEST_RESTART:-0}" = 1 ]; then
+    compose stop orchestrator
+fi
+
 for text in FirstNeedle SecondNeedle JOURNAL; do
     api -H "Idempotency-Key: $text" -F collection_id=default -F "source_key=$text" \
         -F "file=@$scratch/$text.pdf" "$endpoint/v1/sources/import" > "$scratch/$text.json"
     python3 -c 'import json,sys; assert json.load(sys.stdin)["job_id"]' < "$scratch/$text.json"
 done
+
+if [ "${KNOWLEDGEOS_TEST_RESTART:-0}" = 1 ]; then
+    compose restart nats
+    compose start orchestrator
+fi
+
+if [ "${KNOWLEDGEOS_TEST_CRASH:-0}" = 1 ]; then
+    elapsed=0
+    until compose exec -T orchestrator test -d /artifacts/.crash-drill-ready; do
+        elapsed=$((elapsed + 1))
+        [ "$elapsed" -lt 30 ] || { echo 'Worker did not reach crash checkpoint.' >&2; exit 1; }
+        sleep 1
+    done
+    compose kill -s SIGKILL orchestrator
+    crashed=$(compose exec -T postgres psql -X -At -v ON_ERROR_STOP=1 -U knowledgeos -d knowledgeos         -c "UPDATE orchestrator.jobs SET lease_until = clock_timestamp() - interval '1 second'
+            WHERE state = 'running' AND attempt = 1 AND manifest_sha256 IS NULL
+            RETURNING job_id;" | head -1)
+    test -n "$crashed"
+    compose start orchestrator
+fi
 
 attempt=0
 while [ "$attempt" -lt 45 ]; do
@@ -68,6 +116,30 @@ for text in ("FirstNeedle", "SecondNeedle", "JOURNAL"):
         sys.exit(1)
 PY
     then
+        if [ "${KNOWLEDGEOS_TEST_CRASH:-0}" = 1 ]; then
+            recovered=$(compose exec -T postgres psql -X -At -v ON_ERROR_STOP=1 -U knowledgeos -d knowledgeos                 -v "job=$crashed" <<'SQL'
+SELECT count(*) FROM orchestrator.jobs
+WHERE job_id = :'job' AND attempt = 2 AND state = 'succeeded' AND published_at IS NOT NULL;
+SQL
+)
+            if [ "$recovered" != 1 ]; then sleep 1; continue; fi
+        fi
+        job=$(python3 -c 'import json,sys; print(json.load(sys.stdin)["job_id"])' < "$scratch/FirstNeedle.json")
+        api "$endpoint/v1/jobs/$job/events" > "$scratch/events"
+        cursor=$(awk '/^id: / { print $2; exit }' "$scratch/events")
+        test -n "$cursor"
+        api -H "Last-Event-ID: $cursor" "$endpoint/v1/jobs/$job/events" > "$scratch/resumed"
+        python3 - "$scratch/resumed" "$cursor" <<'PY_CHECK'
+import json
+import sys
+from pathlib import Path
+
+lines = Path(sys.argv[1]).read_text().splitlines()
+ids = [int(line[4:]) for line in lines if line.startswith("id: ")]
+events = [json.loads(line[6:]) for line in lines if line.startswith("data: ")]
+assert ids and all(event_id > int(sys.argv[2]) for event_id in ids), ids
+assert any(event["published"] for event in events), events
+PY_CHECK
         printf '%s\n' 'PDF stack smoke passed: native PDFs and the scanned PDF returned searchable page evidence.'
         exit 0
     fi

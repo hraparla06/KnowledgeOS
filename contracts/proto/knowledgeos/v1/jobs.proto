@@ -19,6 +19,7 @@ enum JobState {
   JOB_STATE_RUNNING = 2;
   JOB_STATE_SUCCEEDED = 3;
   JOB_STATE_FAILED = 4;
+  JOB_STATE_CANCELLED = 5;
 }
 
 message GetJobResponse {

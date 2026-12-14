@@ -39,3 +39,11 @@ docker exec -i "$container" psql -v ON_ERROR_STOP=1 -U postgres \
     < services/catalog/migrations/0003_pdf_generation_members.sql
 docker exec -i "$container" psql -v ON_ERROR_STOP=1 -U postgres \
     < services/catalog/tests/generation_members.sql
+docker exec -i "$container" psql -v ON_ERROR_STOP=1 -U postgres \
+    < services/orchestrator/migrations/0003_pdf_retry_budget.sql
+docker exec -i "$container" psql -v ON_ERROR_STOP=1 -U postgres \
+    < services/orchestrator/tests/retry_budget.sql
+docker exec -i "$container" psql -v ON_ERROR_STOP=1 -U postgres \
+    < services/orchestrator/migrations/0004_pdf_job_events.sql
+docker exec -i "$container" psql -v ON_ERROR_STOP=1 -U postgres \
+    < services/orchestrator/tests/job_events.sql

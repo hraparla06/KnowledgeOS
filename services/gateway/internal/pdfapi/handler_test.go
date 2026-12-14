@@ -63,3 +63,42 @@ func TestImportDispatchesStagedBytesAndIdempotencyKey(t *testing.T) {
 		t.Fatalf("unexpected import response %d %+v (%v)", response.Code, result, err)
 	}
 }
+
+func (backend *fixtureBackend) ControlJob(_ context.Context, id, action string) error {
+	backend.query = action + ":" + id
+	return nil
+}
+
+func TestJobControlsRequireAuthentication(t *testing.T) {
+	for _, action := range []string{"cancel", "retry"} {
+		backend := &fixtureBackend{}
+		handler := NewHandler("session-secret", backend)
+		request := httptest.NewRequest(http.MethodPost, "/v1/jobs/test-job/"+action, nil)
+		response := httptest.NewRecorder()
+		handler.ServeHTTP(response, request)
+		if response.Code != http.StatusUnauthorized || backend.query != "" {
+			t.Fatalf("unauthorized %s dispatched: %d %q", action, response.Code, backend.query)
+		}
+		request.Header.Set("Authorization", "Bearer session-secret")
+		response = httptest.NewRecorder()
+		handler.ServeHTTP(response, request)
+		if response.Code != http.StatusNoContent || backend.query != action+":test-job" {
+			t.Fatalf("authorized %s returned %d and dispatched %q", action, response.Code, backend.query)
+		}
+	}
+}
+
+func (*fixtureBackend) JobEvents(context.Context, string, int64) ([]JobEvent, error) {
+	return nil, nil
+}
+
+func TestJobEventStreamRejectsInvalidCursor(t *testing.T) {
+	request := httptest.NewRequest(http.MethodGet, "/v1/jobs/test-job/events", nil)
+	request.Header.Set("Authorization", "Bearer session-secret")
+	request.Header.Set("Last-Event-ID", "-1")
+	response := httptest.NewRecorder()
+	NewHandler("session-secret", &fixtureBackend{}).ServeHTTP(response, request)
+	if response.Code != http.StatusBadRequest {
+		t.Fatalf("invalid event cursor returned %d", response.Code)
+	}
+}
