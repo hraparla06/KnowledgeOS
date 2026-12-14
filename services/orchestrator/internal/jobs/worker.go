@@ -36,16 +36,9 @@ func (worker PDFWorker) ProcessNext(ctx context.Context) error {
 		return err
 	}
 
-	var artifact string
-	err = worker.Catalog.QueryRowContext(ctx, `
-		SELECT artifact_sha256 FROM catalog.source_versions
-		WHERE tenant_id = $1 AND source_version_id = $2`, tenant, version,
-	).Scan(&artifact)
+	artifact, err := worker.sourceDigest(ctx, tenant, version)
 	if err != nil {
 		return err
-	}
-	if tenant != "local" || !digestPattern.MatchString(artifact) {
-		return errors.New("unsupported PDF artifact scope")
 	}
 	digest := cachedManifest(worker.ArtifactRoot, tenant, artifact, worker.CacheProfile)
 	if digest == "" {
@@ -53,7 +46,7 @@ func (worker PDFWorker) ProcessNext(ctx context.Context) error {
 		if err != nil {
 			return err
 		}
-		if err := verifyManifest(worker.ArtifactRoot, tenant, digest); err != nil {
+		if err := verifyExtractionManifest(worker.ArtifactRoot, tenant, digest, artifact); err != nil {
 			return err
 		}
 		// The cache is optional. A failed reference write does not discard a valid result.
@@ -95,4 +88,22 @@ func (worker PDFWorker) extract(ctx context.Context, tenant, artifact string) (s
 	}
 
 	return digest, nil
+}
+
+func (worker PDFWorker) sourceDigest(ctx context.Context, tenant, version string) (string, error) {
+	if tenant != "local" {
+		return "", errors.New("unsupported PDF artifact scope")
+	}
+	var artifact string
+	err := worker.Catalog.QueryRowContext(ctx, `
+		SELECT artifact_sha256 FROM catalog.source_versions
+		WHERE tenant_id = $1 AND source_version_id = $2`, tenant, version,
+	).Scan(&artifact)
+	if err != nil {
+		return "", err
+	}
+	if !digestPattern.MatchString(artifact) {
+		return "", errors.New("invalid PDF source digest")
+	}
+	return artifact, nil
 }

@@ -15,13 +15,13 @@ func TestCachedManifestRequiresMatchingFingerprintAndContent(t *testing.T) {
 	if err := os.MkdirAll(directory, 0700); err != nil {
 		t.Fatal(err)
 	}
-	content := []byte("manifest")
+	artifact := strings.Repeat("a", 64)
+	content := fmt.Appendf(nil, `{"source_sha256":%q}`, artifact)
 	digest := fmt.Sprintf("%x", sha256.Sum256(content))
 	path := filepath.Join(directory, digest+".json")
 	if err := os.WriteFile(path, content, 0600); err != nil {
 		t.Fatal(err)
 	}
-	artifact := strings.Repeat("a", 64)
 	if err := storeManifestReference(root, "local", artifact, "profile-1", digest); err != nil {
 		t.Fatal(err)
 	}
@@ -30,6 +30,13 @@ func TestCachedManifestRequiresMatchingFingerprintAndContent(t *testing.T) {
 	}
 	if got := cachedManifest(root, "local", artifact, "profile-2"); got != "" {
 		t.Fatal("different extraction profile reused a manifest")
+	}
+	other := strings.Repeat("b", 64)
+	if err := storeManifestReference(root, "local", other, "profile-1", digest); err != nil {
+		t.Fatal(err)
+	}
+	if got := cachedManifest(root, "local", other, "profile-1"); got != "" {
+		t.Fatal("reused a valid manifest belonging to a different source")
 	}
 	if err := os.WriteFile(path, []byte("bad"), 0600); err != nil {
 		t.Fatal(err)

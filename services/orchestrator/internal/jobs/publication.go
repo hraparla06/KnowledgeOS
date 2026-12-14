@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"database/sql"
 	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"io"
 	"os"
@@ -40,7 +41,11 @@ func (worker PDFWorker) PublishNext(ctx context.Context) error {
 	if tenant != "local" || !digestPattern.MatchString(digest) {
 		return errors.New("invalid manifest reference")
 	}
-	if err := verifyManifest(worker.ArtifactRoot, tenant, digest); err != nil {
+	artifact, err := worker.sourceDigest(ctx, tenant, version)
+	if err != nil {
+		return err
+	}
+	if err := verifyExtractionManifest(worker.ArtifactRoot, tenant, digest, artifact); err != nil {
 		return err
 	}
 
@@ -66,20 +71,29 @@ func (worker PDFWorker) PublishNext(ctx context.Context) error {
 	return tx.Commit()
 }
 
-func verifyManifest(root, tenant, digest string) error {
+func verifyExtractionManifest(root, tenant, digest, artifact string) error {
 	file, err := os.Open(filepath.Join(root, tenant, "manifest", digest+".json"))
 	if err != nil {
 		return err
 	}
 	defer file.Close()
 	const maxManifest = 32 << 20
-	hash := sha256.New()
-	size, err := io.Copy(hash, io.LimitReader(file, maxManifest+1))
+	data, err := io.ReadAll(io.LimitReader(file, maxManifest+1))
 	if err != nil {
 		return err
 	}
-	if size > maxManifest || hex.EncodeToString(hash.Sum(nil)) != digest {
+	hash := sha256.Sum256(data)
+	if len(data) > maxManifest || hex.EncodeToString(hash[:]) != digest {
 		return errors.New("manifest failed content verification")
+	}
+	var manifest struct {
+		Source string `json:"source_sha256"`
+	}
+	if err := json.Unmarshal(data, &manifest); err != nil {
+		return err
+	}
+	if manifest.Source != artifact {
+		return errors.New("manifest does not match source artifact")
 	}
 	return nil
 }

@@ -24,7 +24,7 @@ func cachedManifest(root, tenant, artifact, profile string) string {
 	defer file.Close()
 	reference, err := io.ReadAll(io.LimitReader(file, 65))
 	digest := string(reference)
-	if err != nil || !digestPattern.MatchString(digest) || verifyManifest(root, tenant, digest) != nil {
+	if err != nil || !digestPattern.MatchString(digest) || verifyExtractionManifest(root, tenant, digest, artifact) != nil {
 		return ""
 	}
 	return digest
