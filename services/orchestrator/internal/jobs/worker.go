@@ -19,6 +19,7 @@ type PDFWorker struct {
 	ArtifactRoot string
 	Python       string
 	WorkerDir    string
+	CacheProfile string
 }
 
 func (worker PDFWorker) ProcessNext(ctx context.Context) error {
@@ -46,23 +47,17 @@ func (worker PDFWorker) ProcessNext(ctx context.Context) error {
 	if tenant != "local" || !digestPattern.MatchString(artifact) {
 		return errors.New("unsupported PDF artifact scope")
 	}
-	base := filepath.Join(worker.ArtifactRoot, tenant)
-	destination := filepath.Join(base, "manifest")
-	if err := os.MkdirAll(destination, 0700); err != nil {
-		return err
-	}
-
-	command := exec.CommandContext(ctx, worker.Python, "-B", "-m", "knowledgeos_worker.pdf_task",
-		filepath.Join(base, "pdf", artifact+".pdf"), artifact, destination)
-	command.Dir = worker.WorkerDir
-	output, err := command.Output()
-	if err != nil {
-		return errors.New("PDF extraction failed")
-	}
-	filename := strings.TrimSpace(string(output))
-	digest, valid := strings.CutSuffix(filename, ".json")
-	if !valid || !digestPattern.MatchString(digest) {
-		return errors.New("PDF worker returned an invalid manifest reference")
+	digest := cachedManifest(worker.ArtifactRoot, tenant, artifact, worker.CacheProfile)
+	if digest == "" {
+		digest, err = worker.extract(ctx, tenant, artifact)
+		if err != nil {
+			return err
+		}
+		if err := verifyManifest(worker.ArtifactRoot, tenant, digest); err != nil {
+			return err
+		}
+		// The cache is optional. A failed reference write does not discard a valid result.
+		_ = storeManifestReference(worker.ArtifactRoot, tenant, artifact, worker.CacheProfile, digest)
 	}
 
 	var accepted bool
@@ -77,4 +72,27 @@ func (worker PDFWorker) ProcessNext(ctx context.Context) error {
 		return errors.New("PDF job lease expired before acceptance")
 	}
 	return nil
+}
+
+func (worker PDFWorker) extract(ctx context.Context, tenant, artifact string) (string, error) {
+	base := filepath.Join(worker.ArtifactRoot, tenant)
+	destination := filepath.Join(base, "manifest")
+	if err := os.MkdirAll(destination, 0700); err != nil {
+		return "", err
+	}
+
+	command := exec.CommandContext(ctx, worker.Python, "-B", "-m", "knowledgeos_worker.pdf_task",
+		filepath.Join(base, "pdf", artifact+".pdf"), artifact, destination)
+	command.Dir = worker.WorkerDir
+	output, err := command.Output()
+	if err != nil {
+		return "", errors.New("PDF extraction failed")
+	}
+	filename := strings.TrimSpace(string(output))
+	digest, valid := strings.CutSuffix(filename, ".json")
+	if !valid || !digestPattern.MatchString(digest) {
+		return "", errors.New("PDF worker returned an invalid manifest reference")
+	}
+
+	return digest, nil
 }

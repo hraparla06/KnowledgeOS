@@ -40,6 +40,7 @@ services:
       KNOWLEDGEOS_WORKER_PYTHON: /opt/worker-python/bin/python
       KNOWLEDGEOS_WORKER_DIR: /opt/worker
       KNOWLEDGEOS_OCR_EXECUTABLE: /usr/bin/tesseract
+      KNOWLEDGEOS_PDF_CACHE_PROFILE: pdfium-5.15.2-ocr-eng-v1
     volumes:
       - artifacts:/artifacts
     depends_on:
