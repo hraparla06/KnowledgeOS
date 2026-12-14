@@ -1,0 +1,8 @@
+[package]
+name = "knowledgeos-tantivy-probe"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+tantivy = "=0.22.1"
