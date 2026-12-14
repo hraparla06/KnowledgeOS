@@ -47,3 +47,7 @@ docker exec -i "$container" psql -v ON_ERROR_STOP=1 -U postgres \
     < services/orchestrator/migrations/0004_pdf_job_events.sql
 docker exec -i "$container" psql -v ON_ERROR_STOP=1 -U postgres \
     < services/orchestrator/tests/job_events.sql
+docker exec -i "$container" psql -v ON_ERROR_STOP=1 -U postgres \
+    < services/orchestrator/migrations/0005_pdf_stage_dependencies.sql
+docker exec -i "$container" psql -v ON_ERROR_STOP=1 -U postgres \
+    < services/orchestrator/tests/stage_dependencies.sql

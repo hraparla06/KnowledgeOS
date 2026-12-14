@@ -24,7 +24,11 @@ func (worker PDFWorker) PublishNext(ctx context.Context) error {
 	err = tx.QueryRowContext(ctx, `
 		SELECT job_id, tenant_id, source_version_id, manifest_sha256
 		FROM orchestrator.jobs
-		WHERE state = 'succeeded' AND published_at IS NULL
+		WHERE state = 'succeeded' AND published_at IS NULL AND EXISTS (
+            SELECT 1 FROM orchestrator.ready_job_stages AS ready
+            WHERE ready.tenant_id = jobs.tenant_id AND ready.job_id = jobs.job_id
+              AND ready.stage = 'publish'
+        )
 		ORDER BY created_at, job_id LIMIT 1 FOR UPDATE SKIP LOCKED`,
 	).Scan(&job, &tenant, &version, &digest)
 	if errors.Is(err, sql.ErrNoRows) {
