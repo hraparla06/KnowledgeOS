@@ -1,0 +1,21 @@
+syntax = "proto3";
+
+package knowledgeos.v1;
+
+option go_package = "github.com/hraparla06/KnowledgeOS/contracts/gen/go/knowledgeos/v1;knowledgeosv1";
+
+service HealthService {
+  rpc Check(CheckRequest) returns (CheckResponse);
+}
+
+message CheckRequest {}
+
+message CheckResponse {
+  enum Status {
+    STATUS_UNSPECIFIED = 0;
+    STATUS_SERVING = 1;
+    STATUS_NOT_SERVING = 2;
+  }
+
+  Status status = 1;
+}

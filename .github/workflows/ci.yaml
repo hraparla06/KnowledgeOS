@@ -1,0 +1,28 @@
+name: Foundation checks
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  foundation:
+    runs-on: ubuntu-24.04
+    env:
+      POSTGRES_PASSWORD: ci-config-validation
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: services/gateway/go.mod
+          cache: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+      - name: Check runner tools
+        run: |
+          rustc --version
+          cargo --version
+          protoc --version
+          docker compose version
+      - name: Run foundation checks
+        run: make test test-compose compose-config
