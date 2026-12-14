@@ -55,3 +55,9 @@ docker exec -i "$container" psql -v ON_ERROR_STOP=1 -U postgres \
     < services/orchestrator/migrations/0006_workflow_scheduler.sql
 docker exec -i "$container" psql -v ON_ERROR_STOP=1 -U postgres \
     < services/orchestrator/tests/workflow_scheduler.sql
+if [ "${KNOWLEDGEOS_TEST_GO_WORKFLOW:-0}" = 1 ]; then
+    image_id=$(docker build -q --target build -f services/orchestrator/Dockerfile .)
+    docker run --rm --network "container:$container" \
+        -e "KNOWLEDGEOS_TEST_WORKFLOW_DSN=host=127.0.0.1 user=postgres dbname=postgres sslmode=disable" \
+        "$image_id" go test -count=1 -v ./internal/scheduler -run '^TestPostgresWorkflowExecution$'
+fi
