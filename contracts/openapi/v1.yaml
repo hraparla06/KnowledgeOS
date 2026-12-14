@@ -1,0 +1,126 @@
+openapi: 3.1.0
+info:
+  title: KnowledgeOS PDF retrieval API
+  version: 1.0.0
+security:
+  - localSession: []
+paths:
+  /v1/sources/import:
+    post:
+      operationId: importPdf
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema: {type: string, minLength: 1, maxLength: 128}
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [collection_id, source_key, file]
+              properties:
+                collection_id: {type: string}
+                source_key: {type: string}
+                file: {type: string, format: binary}
+      responses:
+        '202':
+          description: Registered for processing
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [operation_id, source_id, source_version_id, job_id]
+                properties:
+                  operation_id: {type: string, format: uuid}
+                  source_id: {type: string, format: uuid}
+                  source_version_id: {type: string, format: uuid}
+                  job_id: {type: string, format: uuid}
+        '400': {description: Invalid import}
+        '401': {description: Invalid session}
+        '404': {description: Collection unavailable}
+        '409': {description: Idempotency key conflict}
+        '413': {description: Upload exceeds configured limit}
+  /v1/jobs/{id}:
+    get:
+      operationId: getJob
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: {type: string, format: uuid}
+      responses:
+        '200':
+          description: Job status
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [job_id, source_version_id, state]
+                properties:
+                  job_id: {type: string, format: uuid}
+                  source_version_id: {type: string, format: uuid}
+                  state: {enum: [queued, running, succeeded, failed]}
+        '401': {description: Invalid session}
+        '404': {description: Job unavailable}
+  /v1/search:
+    post:
+      operationId: searchEvidence
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [collection_ids, query]
+              properties:
+                collection_ids:
+                  type: array
+                  minItems: 1
+                  items: {type: string}
+                query: {type: string, minLength: 1, maxLength: 1024}
+                top_k: {type: integer, minimum: 1, maximum: 100, default: 10}
+      responses:
+        '200':
+          description: Ranked evidence from the authorized generation snapshot
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [hits, generation_by_collection]
+                properties:
+                  generation_by_collection:
+                    type: object
+                    additionalProperties: {type: string, format: uuid}
+                  hits:
+                    type: array
+                    items:
+                      type: object
+                      required: [evidence_id, source_version_id, snippet, rank, locator]
+                      properties:
+                        evidence_id: {type: string}
+                        source_version_id: {type: string, format: uuid}
+                        snippet: {type: string}
+                        rank: {type: integer, minimum: 1}
+                        locator:
+                          type: object
+                          required: [page, left, top, right, bottom]
+                          properties:
+                            page: {type: integer, minimum: 1}
+                            left: {$ref: '#/components/schemas/NormalizedCoordinate'}
+                            top: {$ref: '#/components/schemas/NormalizedCoordinate'}
+                            right: {$ref: '#/components/schemas/NormalizedCoordinate'}
+                            bottom: {$ref: '#/components/schemas/NormalizedCoordinate'}
+        '400': {description: Invalid search request}
+        '401': {description: Invalid session}
+components:
+  securitySchemes:
+    localSession:
+      type: http
+      scheme: bearer
+  schemas:
+    NormalizedCoordinate:
+      type: number
+      minimum: 0
+      maximum: 1

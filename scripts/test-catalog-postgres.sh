@@ -1,0 +1,35 @@
+#!/bin/sh
+set -eu
+
+cd "$(dirname "$0")/.."
+image=$(awk '$1 == "image:" && $2 ~ /^postgres:/ {print $2; exit}' compose.yaml)
+test -n "$image"
+container=$(docker run --detach --rm --network none \
+    --tmpfs /var/lib/postgresql/data \
+    -e POSTGRES_HOST_AUTH_METHOD=trust "$image")
+trap 'docker stop "$container" >/dev/null' EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+
+attempt=0
+until docker exec "$container" pg_isready -h 127.0.0.1 -U postgres >/dev/null; do
+    attempt=$((attempt + 1))
+    if [ "$attempt" -ge 30 ]; then
+        docker logs "$container" >&2
+        exit 1
+    fi
+    sleep 1
+done
+
+docker exec -i "$container" psql -v ON_ERROR_STOP=1 -U postgres \
+    < services/catalog/migrations/0001_sources.sql
+docker exec -i "$container" psql -v ON_ERROR_STOP=1 -U postgres \
+    < services/catalog/tests/registration.sql
+docker exec -i "$container" psql -v ON_ERROR_STOP=1 -U postgres \
+    < services/orchestrator/migrations/0001_pdf_jobs.sql
+docker exec -i "$container" psql -v ON_ERROR_STOP=1 -U postgres \
+    < services/orchestrator/tests/jobs.sql
+docker exec -i "$container" psql -v ON_ERROR_STOP=1 -U postgres \
+    < services/catalog/migrations/0002_pdf_publication.sql
+docker exec -i "$container" psql -v ON_ERROR_STOP=1 -U postgres \
+    < services/catalog/tests/publication.sql

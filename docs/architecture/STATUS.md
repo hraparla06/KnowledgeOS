@@ -78,3 +78,49 @@ The user approved installing Phase 0 dependencies. HTTPS reachability checks fro
 - The pinned Compose stack built and started on Docker Desktop Linux arm64. All three services reported healthy and the gateway returned `{"status":"ok"}`. The smoke containers and network were removed afterward. Docker volume data was retained.
 - Phase 0 foundation verification is complete. The CPU path is the baseline. Native model acceleration, redistribution review for future artifacts, Linux amd64 runtime verification, and hosted CI remain open for their respective implementation or release work. Both container architectures were verified at manifest level.
 - The final local foundation suite and Compose config checks passed. The initial staging command failed because the sandbox denied creation of `.git/index.lock`. Neither of the two local commits was made by this session.
+
+## Phase 1 — PDF vertical slice in progress
+
+- Added versioned catalog, job-status and search protobuf contracts. The descriptor test first failed because the contracts were absent. The contract tests, Buf lint/build, and Go message/stub generation passed after implementation.
+- Added a PDFium worker extraction component with page and byte budgets, normalized page-level bounding boxes, deterministic checksummed manifests, and an explicit list of pages requiring OCR. The three focused tests initially failed on the missing module. All four worker tests passed in the existing PDFium virtual environment. The system-Python run skips the three PDFium-dependent tests.
+- Added a lexical reference ranker. Two tests initially failed on the missing module, then passed. They cover tenant scope, selected collections, staged generations and result ordering. This ranker takes a catalog-authorized generation map and does not publish generations itself.
+- Added the catalog registration migration and SQL assertions for replay, tenant separation, new versions, and transactional outbox cardinality. Shell syntax validation passed. `./scripts/test-catalog-postgres.sh` could not reach the Docker socket in Codex and the SQL remains unverified.
+- `POSTGRES_PASSWORD=phase1-config-only make test test-compose compose-config` and `git diff --check` passed. Pending work includes gateway/OpenAPI/CLI wiring, durable orchestration and publication, OCR execution, and the end-to-end Compose import/search test. The two phase commits remain pending.
+
+### Catalog verified and job persistence added
+
+- The user's `./scripts/test-catalog-postgres.sh` run applied the catalog migration and completed the registration assertions through `DO` and `ROLLBACK`. This verifies duplicate imports, source revision IDs, tenant separation, idempotency conflicts, and outbox event count on PostgreSQL.
+- Added orchestrator-owned inbox and job tables with transactional registration, duplicate-event suppression, expiring claims, and attempt-checked result acceptance. Extended the disposable PostgreSQL harness with job assertions. `sh -n scripts/test-catalog-postgres.sh` and `git diff --check` passed. The newly added SQL has not run because Codex lacks Docker socket access.
+- The event publisher/consumer, worker dispatch and publication wiring, and end-to-end gateway and CLI checks remain pending. Two local commits are planned after Phase 1 verification.
+
+### Job persistence verified and PDF task entry point added
+
+- The user's second PostgreSQL smoke run applied both migrations and completed both assertion blocks through `DO` and `ROLLBACK`. The newly added suite verifies duplicate event suppression, lease exclusivity, stale-attempt rejection, and completion replay rejection.
+- Added a local staged-PDF task entry point. It bounds the input read, verifies the input digest, extracts the evidence manifest, and publishes its bytes atomically at a content-addressed filename. A repeated task verifies the existing manifest before reusing it.
+- The two focused task tests were red on the missing module and green after implementation. All six worker tests passed in the existing PDFium environment. The task stores evidence artifacts only. Publication to a searchable generation, broker delivery, OCR execution, and the gateway/CLI wiring remain open.
+
+### Publication scaffold
+
+- Added a catalog-owned active generation pointer with compare-and-swap publication, tenant/collection checks, and replay handling. The current schema models a single PDF manifest per generation. Multi-source generation membership and worker-to-publication wiring remain open.
+- Added SQL assertions for initial publication, a stale publisher, cross-tenant publication, and replay. Shell syntax and whitespace checks passed. The PostgreSQL harness stopped before running SQL because Codex was denied access to the Docker socket.
+- Updated repository instructions to require at least two local commits per stage and continuous work within an authorized stage.
+
+### Registration relay and HTTP contract
+
+- Added a bounded Go outbox relay. It acknowledges the catalog event only after delivery succeeds and surfaces failures so a replay can use the durable inbox. Catalog and orchestrator SQL adapters accept separate database handles. A runnable broker publisher/consumer is still pending.
+- Three focused relay tests initially failed on the missing implementation. `make test-go`, orchestrator `go vet ./...`, and `git diff --check` passed after implementation.
+- Added the PDF slice OpenAPI contract for import, job status and scoped search. Ruby YAML parsing and the three-path check passed. HTTP handlers and end-to-end runtime wiring remain pending.
+
+### PDF gateway handlers
+
+- Added bearer-authenticated import, job and search handlers with bounded inputs, request deadlines, and stable error mappings. The application binary remains on the health-only handler until a backend is wired.
+- The import and authenticated search tests initially failed to compile because the handler package was missing. `make test-go` passed both gateway and orchestrator suites after implementation. `git diff --check` passed.
+- The normal service entry points still need a PostgreSQL driver and runnable broker/worker wiring. Cargo, Go and Python foundation tooling is present, but local Docker access remains denied.
+
+### Runnable gateway and broker/worker wiring
+
+- With dependency approval, added pgx v5.7.6 and nats.go v1.45.0 with module checksums. Moving both Go caches and GOPATH into writable locations resolved sandbox write errors during module installation without changing checksum verification.
+- A configured gateway now opens separate catalog and job SQL connections, stages checksum-addressed PDFs, exposes job status, and reads verified manifests for the current collection generation. The existing health-only startup is retained when no catalog DSN is supplied. The artifact test verifies repeat staging and rejects corrupted existing content.
+- The orchestrator executable creates a persistent JetStream registration stream and durable consumer. It acknowledges a catalog outbox record after broker confirmation and acknowledges the broker message after the durable inbox call. The optional local worker poller claims a job, runs the Python PDF task with a deadline, and accepts the resulting digest only under the current lease.
+- `POSTGRES_PASSWORD=phase1-config-only make test test-compose compose-config`, `go vet ./...` in both Go modules, and `git diff --check` passed. The base Python run skipped five PDFium-dependent tests, which previously passed in the dedicated environment. The new gateway and orchestrator processes have compiled but have not run together against PostgreSQL and NATS.
+- Pending: automatic publication/reconciliation, multi-source generation membership, isolated OCR execution and its runtime dependency, Compose wiring, and the end-to-end smoke test. The two commits remain pending.

@@ -1,0 +1,28 @@
+syntax = "proto3";
+
+package knowledgeos.v1;
+
+option go_package = "github.com/hraparla06/KnowledgeOS/contracts/gen/go/knowledgeos/v1;knowledgeosv1";
+
+service JobsService {
+  rpc GetJob(GetJobRequest) returns (GetJobResponse);
+}
+
+message GetJobRequest {
+  string tenant_id = 1;
+  string job_id = 2;
+}
+
+enum JobState {
+  JOB_STATE_UNSPECIFIED = 0;
+  JOB_STATE_QUEUED = 1;
+  JOB_STATE_RUNNING = 2;
+  JOB_STATE_SUCCEEDED = 3;
+  JOB_STATE_FAILED = 4;
+}
+
+message GetJobResponse {
+  string job_id = 1;
+  string source_version_id = 2;
+  JobState state = 3;
+}

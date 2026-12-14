@@ -1,0 +1,35 @@
+syntax = "proto3";
+
+package knowledgeos.v1;
+
+option go_package = "github.com/hraparla06/KnowledgeOS/contracts/gen/go/knowledgeos/v1;knowledgeosv1";
+
+service CatalogService {
+  rpc RegisterSource(RegisterSourceRequest) returns (RegisterSourceResponse);
+  rpc GetAuthorizedScope(GetAuthorizedScopeRequest) returns (GetAuthorizedScopeResponse);
+}
+
+message RegisterSourceRequest {
+  string tenant_id = 1;
+  string collection_id = 2;
+  string source_key = 3;
+  string idempotency_key = 4;
+  string artifact_ref = 5;
+  string artifact_sha256 = 6;
+}
+
+message RegisterSourceResponse {
+  string source_id = 1;
+  string source_version_id = 2;
+  string operation_id = 3;
+  string job_id = 4;
+}
+
+message GetAuthorizedScopeRequest {
+  string tenant_id = 1;
+  repeated string collection_ids = 2;
+}
+
+message GetAuthorizedScopeResponse {
+  map<string, string> generation_by_collection = 1;
+}

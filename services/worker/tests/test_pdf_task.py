@@ -1,0 +1,35 @@
+import hashlib
+import importlib.util
+from pathlib import Path
+import tempfile
+import unittest
+
+from test_pdf import pdf_fixture
+
+
+@unittest.skipUnless(importlib.util.find_spec("pypdfium2"), "install the PDF worker extra")
+class PDFTaskTest(unittest.TestCase):
+    def test_verified_artifact_produces_content_addressed_manifest(self):
+        from knowledgeos_worker.pdf_task import process_pdf
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = root / "source.pdf"
+            payload = pdf_fixture()
+            source.write_bytes(payload)
+            digest = hashlib.sha256(payload).hexdigest()
+            manifest = process_pdf(source, digest, root)
+            self.assertEqual(manifest.parent, root)
+            self.assertEqual(manifest.name, hashlib.sha256(manifest.read_bytes()).hexdigest() + ".json")
+            self.assertEqual(manifest, process_pdf(source, digest, root))
+
+    def test_checksum_mismatch_publishes_nothing(self):
+        from knowledgeos_worker.pdf_task import process_pdf
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = root / "source.pdf"
+            source.write_bytes(pdf_fixture())
+            with self.assertRaisesRegex(ValueError, "checksum"):
+                process_pdf(source, "0" * 64, root)
+            self.assertEqual(list(root.iterdir()), [source])

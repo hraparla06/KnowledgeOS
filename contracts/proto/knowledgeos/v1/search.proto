@@ -1,0 +1,37 @@
+syntax = "proto3";
+
+package knowledgeos.v1;
+
+option go_package = "github.com/hraparla06/KnowledgeOS/contracts/gen/go/knowledgeos/v1;knowledgeosv1";
+
+service SearchService {
+  rpc Search(SearchRequest) returns (SearchResponse);
+}
+
+message SearchRequest {
+  string tenant_id = 1;
+  repeated string collection_ids = 2;
+  string query = 3;
+  uint32 top_k = 4;
+}
+
+message PdfLocator {
+  uint32 page = 1;
+  double left = 2;
+  double top = 3;
+  double right = 4;
+  double bottom = 5;
+}
+
+message SearchHit {
+  string evidence_id = 1;
+  string source_version_id = 2;
+  PdfLocator locator = 3;
+  string snippet = 4;
+  uint32 rank = 5;
+}
+
+message SearchResponse {
+  repeated SearchHit hits = 1;
+  map<string, string> generation_by_collection = 2;
+}
