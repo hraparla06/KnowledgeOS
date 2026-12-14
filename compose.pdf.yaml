@@ -1,0 +1,52 @@
+services:
+  migrate:
+    image: postgres:17-alpine@sha256:69bacad2d537e24ac7f3e54cf875c3f0c2e8a985a40db3f63d27ab777748cd67
+    entrypoint: ["/bin/sh", "/migrate-pdf.sh"]
+    environment:
+      PGHOST: postgres
+      PGUSER: knowledgeos
+      PGDATABASE: knowledgeos
+      PGPASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+    volumes:
+      - ./scripts/migrate-pdf.sh:/migrate-pdf.sh:ro
+      - ./services/catalog/migrations:/migrations/catalog:ro
+      - ./services/orchestrator/migrations:/migrations/orchestrator:ro
+      - artifacts:/artifacts
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  gateway:
+    environment: &pdf-environment
+      PGPASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+      KNOWLEDGEOS_CATALOG_DSN: host=postgres user=knowledgeos dbname=knowledgeos sslmode=disable
+      KNOWLEDGEOS_JOBS_DSN: host=postgres user=knowledgeos dbname=knowledgeos sslmode=disable
+      KNOWLEDGEOS_ARTIFACT_ROOT: /artifacts
+      KNOWLEDGEOS_SESSION_TOKEN: ${KNOWLEDGEOS_SESSION_TOKEN:?set KNOWLEDGEOS_SESSION_TOKEN}
+    volumes:
+      - artifacts:/artifacts
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  orchestrator:
+    build:
+      context: .
+      dockerfile: services/orchestrator/Dockerfile
+    environment:
+      <<: *pdf-environment
+      KNOWLEDGEOS_SESSION_TOKEN: ""
+      KNOWLEDGEOS_NATS_URL: nats://nats:4222
+      KNOWLEDGEOS_WORKER_PYTHON: /opt/worker-python/bin/python
+      KNOWLEDGEOS_WORKER_DIR: /opt/worker
+      KNOWLEDGEOS_OCR_EXECUTABLE: /usr/bin/tesseract
+    volumes:
+      - artifacts:/artifacts
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      nats:
+        condition: service_healthy
+
+volumes:
+  artifacts:

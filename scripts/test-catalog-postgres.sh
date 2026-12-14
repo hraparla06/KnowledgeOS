@@ -33,3 +33,9 @@ docker exec -i "$container" psql -v ON_ERROR_STOP=1 -U postgres \
     < services/catalog/migrations/0002_pdf_publication.sql
 docker exec -i "$container" psql -v ON_ERROR_STOP=1 -U postgres \
     < services/catalog/tests/publication.sql
+docker exec -i "$container" psql -v ON_ERROR_STOP=1 -U postgres \
+    < services/orchestrator/migrations/0002_pdf_publication_checkpoint.sql
+docker exec -i "$container" psql -v ON_ERROR_STOP=1 -U postgres \
+    < services/catalog/migrations/0003_pdf_generation_members.sql
+docker exec -i "$container" psql -v ON_ERROR_STOP=1 -U postgres \
+    < services/catalog/tests/generation_members.sql

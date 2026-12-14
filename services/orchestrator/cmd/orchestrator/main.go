@@ -182,6 +182,9 @@ func pollWorker(ctx context.Context, worker jobs.PDFWorker) {
 			if err := worker.ProcessNext(task); err != nil && ctx.Err() == nil {
 				log.Print("PDF task did not complete")
 			}
+			if err := worker.PublishNext(task); err != nil && ctx.Err() == nil {
+				log.Print("PDF publication deferred")
+			}
 			cancel()
 		}
 	}

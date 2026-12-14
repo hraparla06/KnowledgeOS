@@ -15,6 +15,7 @@ def extract_pdf(
     max_pages: int = 200,
     max_bytes: int = MAX_PDF_BYTES,
     max_page_characters: int = 50_000,
+    ocr_executable: str | None = None,
 ) -> PDFManifest:
     if max_pages < 1:
         raise ValueError("max_pages must be positive")
@@ -34,6 +35,10 @@ def extract_pdf(
             page = document[index]
             try:
                 span = _page_span(page, index + 1, max_page_characters)
+                if span is None and ocr_executable:
+                    from .ocr import extract_ocr
+
+                    span = extract_ocr(page, index + 1, ocr_executable)
             finally:
                 page.close()
             if span is None:

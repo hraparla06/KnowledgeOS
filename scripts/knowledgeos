@@ -1,0 +1,47 @@
+#!/bin/sh
+set -eu
+
+usage() {
+    cat <<'USAGE'
+Usage:
+  scripts/knowledgeos import PDF SOURCE_KEY REQUEST_KEY
+  scripts/knowledgeos status JOB_ID
+  scripts/knowledgeos search QUERY
+
+Set KNOWLEDGEOS_SESSION_TOKEN for the local gateway.
+Optional: KNOWLEDGEOS_URL (http://127.0.0.1:8080), KNOWLEDGEOS_COLLECTION (default).
+USAGE
+}
+
+case "${1:-}" in
+    -h|--help|'') usage; exit 0 ;;
+    import) [ "$#" -eq 4 ] || { usage >&2; exit 2; } ;;
+    status|search) [ "$#" -eq 2 ] || { usage >&2; exit 2; } ;;
+    *) usage >&2; exit 2 ;;
+esac
+
+: "${KNOWLEDGEOS_SESSION_TOKEN:?set KNOWLEDGEOS_SESSION_TOKEN}"
+url=${KNOWLEDGEOS_URL:-http://127.0.0.1:8080}
+collection=${KNOWLEDGEOS_COLLECTION:-default}
+api() {
+    curl --silent --show-error --fail-with-body --max-time 15 \
+        -H "Authorization: Bearer $KNOWLEDGEOS_SESSION_TOKEN" "$@"
+}
+
+case "$1" in
+    import)
+        [ -f "$2" ] || { printf '%s\n' 'PDF file is unavailable.' >&2; exit 2; }
+        api -H "Idempotency-Key: $4" --form-string "collection_id=$collection" \
+            --form-string "source_key=$3" -F 'file=@-;filename=source.pdf;type=application/pdf' \
+            "$url/v1/sources/import" < "$2"
+        ;;
+    status)
+        case "$2" in ''|*[!0123456789abcdefABCDEF-]*) exit 2 ;; esac
+        api "$url/v1/jobs/$2"
+        ;;
+    search)
+        body=$(python3 -c 'import json,sys; print(json.dumps({"collection_ids":[sys.argv[1]],"query":sys.argv[2]}))' \
+            "$collection" "$2")
+        api -H 'Content-Type: application/json' --data "$body" "$url/v1/search"
+        ;;
+esac

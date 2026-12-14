@@ -126,7 +126,7 @@ func (backend PostgresBackend) Search(ctx context.Context, query SearchRequest) 
 	rows, err := backend.Catalog.QueryContext(ctx, `
 		SELECT c.collection_id, g.generation_id, g.source_version_id, g.manifest_sha256
 		FROM catalog.collections AS c
-		JOIN catalog.pdf_generations AS g
+		JOIN catalog.pdf_generation_members AS g
 		  ON g.tenant_id = c.tenant_id AND g.collection_id = c.collection_id
 		  AND g.generation_id = c.active_generation_id
 		WHERE c.tenant_id = $1 AND c.collection_id = ANY($2::text[])`,

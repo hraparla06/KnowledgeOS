@@ -124,3 +124,30 @@ The user approved installing Phase 0 dependencies. HTTPS reachability checks fro
 - The orchestrator executable creates a persistent JetStream registration stream and durable consumer. It acknowledges a catalog outbox record after broker confirmation and acknowledges the broker message after the durable inbox call. The optional local worker poller claims a job, runs the Python PDF task with a deadline, and accepts the resulting digest only under the current lease.
 - `POSTGRES_PASSWORD=phase1-config-only make test test-compose compose-config`, `go vet ./...` in both Go modules, and `git diff --check` passed. The base Python run skipped five PDFium-dependent tests, which previously passed in the dedicated environment. The new gateway and orchestrator processes have compiled but have not run together against PostgreSQL and NATS.
 - Pending: automatic publication/reconciliation, multi-source generation membership, isolated OCR execution and its runtime dependency, Compose wiring, and the end-to-end smoke test. The two commits remain pending.
+
+### Automatic publication checkpoint
+
+- The first Phase 1 commit (`eef47dc`) was pushed to `origin/main` from the user terminal.
+- The worker poller now reconciles accepted jobs into the catalog. It checks manifest size and SHA-256 before publication, then checkpoints a successful catalog response in the orchestrator database. A retry against the same active generation can reuse the catalog publication.
+- `make test-go` and `git diff --check` passed. The checkpoint migration and live reconciler still require PostgreSQL runtime verification. Multi-source publication, OCR, and the end-to-end smoke test remain open.
+
+### Multi-source PDF generations
+
+- Catalog publication now snapshots all members of the prior active generation and replaces only the updated source. Search reads the active snapshot's members. A replay of an already published source version and manifest returns its original generation without moving the active pointer.
+- Added PostgreSQL assertions for multiple sources, source replacement, immutable prior snapshots, and replay after a newer publication. The Go suite, shell syntax check, and `git diff --check` passed. Docker denied socket access before the SQL ran, so the migration remains pending live verification.
+
+### PDF stack runtime wiring
+
+- Added the opt-in `compose.pdf.yaml` overlay, an idempotent transactional migration runner, and a shared artifact volume. The API remains loopback-bound. The local stack uses one PostgreSQL account for both schema connections.
+- Added bounded grayscale rendering and Tesseract OCR for pages without native text. The OCR parser test verifies normalized coordinates. All seven worker tests passed in the PDFium environment. The Tesseract executable is provisioned by the worker image, and live OCR has not been exercised here.
+- Added `scripts/test-pdf-stack.sh`. It imports two synthetic PDFs through the authenticated gateway, polls until both have searchable page locators, and stops its uniquely named stack. Shell syntax, Compose config, and whitespace checks passed. Docker denied socket access before the runtime check could start. SQL and complete pipeline verification remain pending.
+
+### Live PostgreSQL and native PDF search verified
+
+- The supplied Mac terminal run passed the catalog and orchestrator SQL assertions, including multi-source generation membership. The Compose migration, gateway and orchestrator started successfully. Both imported native-text PDFs returned searchable page evidence, and stack teardown completed.
+- Expanded the smoke test with an image-only PDF. The fixture was independently verified with PDFium to contain no extractable text and route to OCR. Shell syntax and whitespace checks passed. The expanded end-to-end run needs Docker socket access from the Mac terminal to verify actual Tesseract output and search.
+
+### Live OCR and Phase 1 verification
+
+- The expanded Mac terminal smoke test passed. Two native PDFs and one image-only PDF returned searchable page evidence through the authenticated gateway. The image-only fixture exercises Tesseract. The Compose stack shut down successfully.
+- Added `scripts/knowledgeos` for the same import, job status, and search routes exercised by the PDF stack. Shell syntax and CLI help passed. The wrapper commands themselves were not exercised against the live stack.

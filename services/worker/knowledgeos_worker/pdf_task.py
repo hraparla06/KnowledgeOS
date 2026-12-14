@@ -17,7 +17,7 @@ def process_pdf(source: Path, expected_sha256: str, output_dir: Path) -> Path:
     if hashlib.sha256(payload).hexdigest() != expected_sha256:
         raise ValueError("PDF checksum does not match staged artifact")
 
-    encoded = extract_pdf(payload).encode()
+    encoded = extract_pdf(payload, ocr_executable=os.getenv("KNOWLEDGEOS_OCR_EXECUTABLE")).encode()
     destination = output_dir / (hashlib.sha256(encoded).hexdigest() + ".json")
     with tempfile.NamedTemporaryFile(dir=output_dir, prefix=".pdf-manifest-") as staged:
         staged.write(encoded)

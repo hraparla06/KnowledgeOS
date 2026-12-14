@@ -1,0 +1,81 @@
+package jobs
+
+import (
+	"context"
+	"crypto/sha256"
+	"database/sql"
+	"encoding/hex"
+	"errors"
+	"io"
+	"os"
+	"path/filepath"
+)
+
+// PublishNext transfers an accepted worker result to the catalog. The catalog
+// function is replay-safe if the job checkpoint cannot be written immediately.
+func (worker PDFWorker) PublishNext(ctx context.Context) error {
+	tx, err := worker.Jobs.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+
+	var job, tenant, version, digest string
+	err = tx.QueryRowContext(ctx, `
+		SELECT job_id, tenant_id, source_version_id, manifest_sha256
+		FROM orchestrator.jobs
+		WHERE state = 'succeeded' AND published_at IS NULL
+		ORDER BY created_at, job_id LIMIT 1 FOR UPDATE SKIP LOCKED`,
+	).Scan(&job, &tenant, &version, &digest)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	if tenant != "local" || !digestPattern.MatchString(digest) {
+		return errors.New("invalid manifest reference")
+	}
+	if err := verifyManifest(worker.ArtifactRoot, tenant, digest); err != nil {
+		return err
+	}
+
+	var generation sql.NullString
+	err = worker.Catalog.QueryRowContext(ctx, `
+		SELECT catalog.publish_pdf_generation(c.tenant_id, c.collection_id,
+			v.source_version_id, $3, c.active_generation_id)
+		FROM catalog.source_versions AS v
+		JOIN catalog.sources AS s ON s.tenant_id = v.tenant_id AND s.source_id = v.source_id
+		JOIN catalog.collections AS c ON c.tenant_id = s.tenant_id AND c.collection_id = s.collection_id
+		WHERE v.tenant_id = $1 AND v.source_version_id = $2`, tenant, version, digest).Scan(&generation)
+	if err != nil {
+		return err
+	}
+	if !generation.Valid {
+		return errors.New("catalog publication conflicted with another update")
+	}
+	if _, err := tx.ExecContext(ctx, `
+		UPDATE orchestrator.jobs SET published_at = clock_timestamp()
+		WHERE tenant_id = $1 AND job_id = $2`, tenant, job); err != nil {
+		return err
+	}
+	return tx.Commit()
+}
+
+func verifyManifest(root, tenant, digest string) error {
+	file, err := os.Open(filepath.Join(root, tenant, "manifest", digest+".json"))
+	if err != nil {
+		return err
+	}
+	defer file.Close()
+	const maxManifest = 32 << 20
+	hash := sha256.New()
+	size, err := io.Copy(hash, io.LimitReader(file, maxManifest+1))
+	if err != nil {
+		return err
+	}
+	if size > maxManifest || hex.EncodeToString(hash.Sum(nil)) != digest {
+		return errors.New("manifest failed content verification")
+	}
+	return nil
+}

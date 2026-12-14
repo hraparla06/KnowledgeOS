@@ -1,0 +1,13 @@
+**
+!services/
+!services/orchestrator/
+!services/orchestrator/go.mod
+!services/orchestrator/go.sum
+!services/orchestrator/cmd/
+!services/orchestrator/cmd/**
+!services/orchestrator/internal/
+!services/orchestrator/internal/**
+!services/worker/
+!services/worker/knowledgeos_worker/
+!services/worker/knowledgeos_worker/**
+**/__pycache__
