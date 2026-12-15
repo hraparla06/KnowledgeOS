@@ -18,9 +18,10 @@ import (
 )
 
 type PostgresBackend struct {
-	Catalog      *sql.DB
-	Jobs         *sql.DB
-	ArtifactRoot string
+	Catalog              *sql.DB
+	Jobs                 *sql.DB
+	ArtifactRoot         string
+	PortableArtifactRoot string
 }
 
 const localTenant = "local"
@@ -146,7 +147,7 @@ func (backend PostgresBackend) Search(ctx context.Context, query SearchRequest) 
 			return result, err
 		}
 		result.GenerationByCollection[collection] = generation
-		hits, err := readManifest(backend.ArtifactRoot, digest, version)
+		hits, err := readManifest(backend.ArtifactRoot, backend.PortableArtifactRoot, digest, version)
 		if err != nil {
 			return result, err
 		}
@@ -182,11 +183,15 @@ func (backend PostgresBackend) Search(ctx context.Context, query SearchRequest) 
 	return result, nil
 }
 
-func readManifest(root, digest, version string) ([]Hit, error) {
+func readManifest(root, portableRoot, digest, version string) ([]Hit, error) {
 	if !sha256Hex.MatchString(digest) {
 		return nil, errors.New("invalid manifest digest")
 	}
-	file, err := os.Open(filepath.Join(root, localTenant, "manifest", digest+".json"))
+	path := filepath.Join(root, localTenant, "manifest", digest+".json")
+	if portableRoot != "" {
+		path = filepath.Join(portableRoot, "v1", localTenant, "manifest", digest)
+	}
+	file, err := os.Open(path)
 	if err != nil {
 		return nil, err
 	}

@@ -33,3 +33,20 @@ class PDFTaskTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "checksum"):
                 process_pdf(source, "0" * 64, root)
             self.assertEqual(list(root.iterdir()), [source])
+
+    def test_portable_store_preserves_legacy_manifest_bytes(self):
+        from knowledgeos_worker.artifacts import ArtifactRef, FilesystemStore
+        from knowledgeos_worker.pdf_task import process_pdf
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = root / "source.pdf"
+            payload = pdf_fixture()
+            source.write_bytes(payload)
+            digest = hashlib.sha256(payload).hexdigest()
+            store = FilesystemStore(root / "objects")
+            manifest = process_pdf(source, digest, root, portable_store=store)
+            data = manifest.read_bytes()
+            ref = ArtifactRef("local", "manifest", 1, manifest.stem, len(data))
+            self.assertEqual(store.get("local", ref), data)
+            self.assertEqual(process_pdf(source, digest, root, portable_store=store), manifest)

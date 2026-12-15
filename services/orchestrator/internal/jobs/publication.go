@@ -45,7 +45,7 @@ func (worker PDFWorker) PublishNext(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	if err := verifyExtractionManifest(worker.ArtifactRoot, tenant, digest, artifact); err != nil {
+	if err := worker.verifyResult(tenant, digest, artifact); err != nil {
 		return err
 	}
 
@@ -72,7 +72,18 @@ func (worker PDFWorker) PublishNext(ctx context.Context) error {
 }
 
 func verifyExtractionManifest(root, tenant, digest, artifact string) error {
-	file, err := os.Open(filepath.Join(root, tenant, "manifest", digest+".json"))
+	return verifyManifestFile(filepath.Join(root, tenant, "manifest", digest+".json"), digest, artifact)
+}
+
+func (worker PDFWorker) verifyResult(tenant, digest, artifact string) error {
+	if worker.PortableArtifactRoot == "" {
+		return verifyExtractionManifest(worker.ArtifactRoot, tenant, digest, artifact)
+	}
+	return verifyManifestFile(filepath.Join(worker.PortableArtifactRoot, "v1", tenant, "manifest", digest), digest, artifact)
+}
+
+func verifyManifestFile(path, digest, artifact string) error {
+	file, err := os.Open(path)
 	if err != nil {
 		return err
 	}
@@ -87,10 +98,14 @@ func verifyExtractionManifest(root, tenant, digest, artifact string) error {
 		return errors.New("manifest failed content verification")
 	}
 	var manifest struct {
-		Source string `json:"source_sha256"`
+		Version int    `json:"schema_version"`
+		Source  string `json:"source_sha256"`
 	}
 	if err := json.Unmarshal(data, &manifest); err != nil {
 		return err
+	}
+	if manifest.Version != 1 {
+		return errors.New("unsupported extraction manifest version")
 	}
 	if manifest.Source != artifact {
 		return errors.New("manifest does not match source artifact")

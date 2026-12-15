@@ -22,6 +22,7 @@ services:
       KNOWLEDGEOS_CATALOG_DSN: host=postgres user=knowledgeos dbname=knowledgeos sslmode=disable
       KNOWLEDGEOS_JOBS_DSN: host=postgres user=knowledgeos dbname=knowledgeos sslmode=disable
       KNOWLEDGEOS_ARTIFACT_ROOT: /artifacts
+      KNOWLEDGEOS_PORTABLE_ARTIFACT_ROOT: ${KNOWLEDGEOS_PORTABLE_ARTIFACT_ROOT:-}
       KNOWLEDGEOS_SESSION_TOKEN: ${KNOWLEDGEOS_SESSION_TOKEN:?set KNOWLEDGEOS_SESSION_TOKEN}
     volumes:
       - artifacts:/artifacts
@@ -40,7 +41,7 @@ services:
       KNOWLEDGEOS_WORKER_PYTHON: /opt/worker-python/bin/python
       KNOWLEDGEOS_WORKER_DIR: /opt/worker
       KNOWLEDGEOS_OCR_EXECUTABLE: /usr/bin/tesseract
-      KNOWLEDGEOS_PDF_CACHE_PROFILE: pdfium-5.15.2-ocr-eng-v1
+      KNOWLEDGEOS_PDF_CACHE_PROFILE: ${KNOWLEDGEOS_PDF_CACHE_PROFILE-pdfium-5.15.2-ocr-eng-v1}
     volumes:
       - artifacts:/artifacts
     depends_on:

@@ -114,10 +114,11 @@ func run(ctx context.Context) error {
 
 	worker := jobs.PDFWorker{
 		Catalog: catalog, Jobs: jobDB,
-		ArtifactRoot: os.Getenv("KNOWLEDGEOS_ARTIFACT_ROOT"),
-		Python:       os.Getenv("KNOWLEDGEOS_WORKER_PYTHON"),
-		WorkerDir:    os.Getenv("KNOWLEDGEOS_WORKER_DIR"),
-		CacheProfile: os.Getenv("KNOWLEDGEOS_PDF_CACHE_PROFILE"),
+		ArtifactRoot:         os.Getenv("KNOWLEDGEOS_ARTIFACT_ROOT"),
+		PortableArtifactRoot: os.Getenv("KNOWLEDGEOS_PORTABLE_ARTIFACT_ROOT"),
+		Python:               os.Getenv("KNOWLEDGEOS_WORKER_PYTHON"),
+		WorkerDir:            os.Getenv("KNOWLEDGEOS_WORKER_DIR"),
+		CacheProfile:         os.Getenv("KNOWLEDGEOS_PDF_CACHE_PROFILE"),
 	}
 	if worker.ArtifactRoot != "" || worker.Python != "" || worker.WorkerDir != "" {
 		if worker.ArtifactRoot == "" || worker.Python == "" || worker.WorkerDir == "" {

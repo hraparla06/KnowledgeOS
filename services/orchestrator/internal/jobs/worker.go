@@ -14,12 +14,13 @@ import (
 var digestPattern = regexp.MustCompile(`^[0-9a-f]{64}$`)
 
 type PDFWorker struct {
-	Catalog      *sql.DB
-	Jobs         *sql.DB
-	ArtifactRoot string
-	Python       string
-	WorkerDir    string
-	CacheProfile string
+	Catalog              *sql.DB
+	Jobs                 *sql.DB
+	ArtifactRoot         string
+	PortableArtifactRoot string
+	Python               string
+	WorkerDir            string
+	CacheProfile         string
 }
 
 func (worker PDFWorker) ProcessNext(ctx context.Context) error {
@@ -41,12 +42,15 @@ func (worker PDFWorker) ProcessNext(ctx context.Context) error {
 		return err
 	}
 	digest := cachedManifest(worker.ArtifactRoot, tenant, artifact, worker.CacheProfile)
+	if digest != "" && worker.verifyResult(tenant, digest, artifact) != nil {
+		digest = ""
+	}
 	if digest == "" {
 		digest, err = worker.extract(ctx, tenant, artifact)
 		if err != nil {
 			return err
 		}
-		if err := verifyExtractionManifest(worker.ArtifactRoot, tenant, digest, artifact); err != nil {
+		if err := worker.verifyResult(tenant, digest, artifact); err != nil {
 			return err
 		}
 		// The cache is optional. A failed reference write does not discard a valid result.

@@ -31,3 +31,33 @@ func TestStagePDFReusesVerifiedContent(t *testing.T) {
 		t.Fatal("reused a corrupted artifact")
 	}
 }
+
+func TestPortableManifestReadFailsClosed(t *testing.T) {
+	root, portable := t.TempDir(), t.TempDir()
+	content := []byte(`{"schema_version":1,"spans":[{"page":1,"text":"evidence"}]}`)
+	hash := sha256.Sum256(content)
+	digest := hex.EncodeToString(hash[:])
+	legacy := filepath.Join(root, localTenant, "manifest", digest+".json")
+	path := filepath.Join(portable, "v1", localTenant, "manifest", digest)
+	for _, target := range []string{legacy, path} {
+		if err := os.MkdirAll(filepath.Dir(target), 0700); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(target, content, 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	hits, err := readManifest(root, portable, digest, "version")
+	if err != nil || len(hits) != 1 || hits[0].Snippet != "evidence" {
+		t.Fatalf("portable read: %v, %v", hits, err)
+	}
+	if err := os.Remove(path); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := readManifest(root, portable, digest, "version"); err == nil {
+		t.Fatal("portable read unexpectedly used the legacy copy")
+	}
+	if _, err := readManifest(root, "", digest, "version"); err != nil {
+		t.Fatalf("legacy read: %v", err)
+	}
+}

@@ -140,6 +140,22 @@ events = [json.loads(line[6:]) for line in lines if line.startswith("data: ")]
 assert ids and all(event_id > int(sys.argv[2]) for event_id in ids), ids
 assert any(event["published"] for event in events), events
 PY_CHECK
+        if [ -n "${KNOWLEDGEOS_PORTABLE_ARTIFACT_ROOT:-}" ]; then
+            compose exec -T orchestrator /opt/worker-python/bin/python - <<'PY_PORTABLE'
+import hashlib
+import os
+from pathlib import Path
+
+manifests = list(Path("/artifacts/local/manifest").glob("*.json"))
+assert len(manifests) == 3, manifests
+root = Path(os.environ["KNOWLEDGEOS_PORTABLE_ARTIFACT_ROOT"])
+for manifest in manifests:
+    portable = root / "v1/local/manifest" / manifest.stem
+    data = portable.read_bytes()
+    assert hashlib.sha256(data).hexdigest() == manifest.stem
+    assert data == manifest.read_bytes()
+PY_PORTABLE
+        fi
         printf '%s\n' 'PDF stack smoke passed: native PDFs and the scanned PDF returned searchable page evidence.'
         exit 0
     fi

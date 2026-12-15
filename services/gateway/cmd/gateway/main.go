@@ -32,6 +32,7 @@ func main() {
 		defer jobs.Close()
 		handler = pdfapi.NewHandler(token, pdfapi.PostgresBackend{
 			Catalog: catalog, Jobs: jobs, ArtifactRoot: root,
+			PortableArtifactRoot: os.Getenv("KNOWLEDGEOS_PORTABLE_ARTIFACT_ROOT"),
 		})
 	}
 	server := &http.Server{
