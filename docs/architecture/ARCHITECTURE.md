@@ -1,4 +1,6 @@
-# Architecture — approved direction and proposed defaults
+# Architecture
+
+[ADR 0012](adr/0012-python-data-plane.md) governs the remaining implementation. The diagrams below describe the target topology. See [STATUS.md](STATUS.md) for the running PDF slice and recorded verification.
 
 ## Context and containers
 ```mermaid

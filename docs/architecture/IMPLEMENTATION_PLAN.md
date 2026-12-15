@@ -1,4 +1,6 @@
-# Master implementation roadmap (24-week upper planning window)
+# Master implementation roadmap
+
+[Revised execution sequence and acceptance gates](REMAINING_ROADMAP.md) govern Phases 2 onward. The original phase numbering, feature scope and verification requirements below remain in force. The week ranges are the original planning estimates.
 
 Each phase is a gate, not a promise of completion by a fixed date. Execute in dependency order, parallelize only independent tasks. Target 16–24 weeks; protect core milestones and defer optional optimizations if needed. Every work package requires a phase-specific TDD plan with exact filenames/tests/commands before code, based on actual repository. User approval before each commit/push. Suggested commit messages are proposals only.
 

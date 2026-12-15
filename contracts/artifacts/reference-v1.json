@@ -1,0 +1,10 @@
+{
+  "reference": {
+    "tenant_id": "alice",
+    "kind": "manifest",
+    "schema_version": 1,
+    "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "size": 8
+  },
+  "key": "v1/alice/manifest/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+}
