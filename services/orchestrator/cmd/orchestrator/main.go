@@ -113,7 +113,8 @@ func run(ctx context.Context) error {
 	}()
 
 	worker := jobs.PDFWorker{
-		Catalog: catalog, Jobs: jobDB,
+		VerifyS3: os.Getenv("KNOWLEDGEOS_ARTIFACT_S3_ENDPOINT") != "",
+		Catalog:  catalog, Jobs: jobDB,
 		ArtifactRoot:         os.Getenv("KNOWLEDGEOS_ARTIFACT_ROOT"),
 		PortableArtifactRoot: os.Getenv("KNOWLEDGEOS_PORTABLE_ARTIFACT_ROOT"),
 		Python:               os.Getenv("KNOWLEDGEOS_WORKER_PYTHON"),

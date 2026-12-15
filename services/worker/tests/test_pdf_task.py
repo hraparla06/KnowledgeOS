@@ -50,3 +50,20 @@ class PDFTaskTest(unittest.TestCase):
             ref = ArtifactRef("local", "manifest", 1, manifest.stem, len(data))
             self.assertEqual(store.get("local", ref), data)
             self.assertEqual(process_pdf(source, digest, root, portable_store=store), manifest)
+
+    def test_failed_portable_write_does_not_publish_local_result(self):
+        from unittest.mock import Mock
+        from knowledgeos_worker.artifacts import S3Store
+        from knowledgeos_worker.pdf_task import process_pdf
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = root / "source.pdf"
+            data = pdf_fixture()
+            source.write_bytes(data)
+            client = Mock()
+            client.put_object.side_effect = OSError("storage unavailable")
+            with self.assertRaises(OSError):
+                process_pdf(source, hashlib.sha256(data).hexdigest(), root,
+                            portable_store=S3Store(client, "test"))
+            self.assertEqual(list(root.iterdir()), [source])

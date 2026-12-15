@@ -6,3 +6,4 @@ dependencies = []
 
 [project.optional-dependencies]
 pdf = ["pypdfium2==5.15.2"]
+s3 = ["boto3==1.40.0"]

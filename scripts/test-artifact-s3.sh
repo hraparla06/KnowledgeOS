@@ -19,7 +19,7 @@ if [ -n "${KNOWLEDGEOS_TEST_S3_ENDPOINT:-}" ]; then
     : "${AWS_SECRET_ACCESS_KEY:?set local S3 secret key}"
     export AWS_EC2_METADATA_DISABLED=true
     python3 -m venv "$scratch/venv"
-    "$scratch/venv/bin/python" -m pip install 'boto3==1.40.0'
+    "$scratch/venv/bin/python" -m pip install 'boto3==1.40.0' 'pypdfium2==5.15.2'
     cd services/worker
     "$scratch/venv/bin/python" -B -m unittest discover -s tests -p test_s3_artifacts.py -v
     exit
@@ -30,7 +30,7 @@ export AWS_SECRET_ACCESS_KEY=knowledgeos-emulator-only
 unset AWS_SESSION_TOKEN
 export AWS_EC2_METADATA_DISABLED=true
 python3 -m venv "$scratch/venv"
-"$scratch/venv/bin/python" -m pip install 'boto3==1.40.0' 'moto[server]==5.1.22'
+"$scratch/venv/bin/python" -m pip install 'boto3==1.40.0' 'pypdfium2==5.15.2' 'moto[server]==5.1.22'
 port=$("$scratch/venv/bin/python" -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])')
 export KNOWLEDGEOS_TEST_S3_ENDPOINT="http://127.0.0.1:$port"
 "$scratch/venv/bin/moto_server" -H 127.0.0.1 -p "$port" >"$scratch/server.log" 2>&1 &

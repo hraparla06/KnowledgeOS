@@ -9,7 +9,9 @@ import (
 	"errors"
 	"io"
 	"os"
+	"os/exec"
 	"path/filepath"
+	"strconv"
 )
 
 // PublishNext transfers an accepted worker result to the catalog. The catalog
@@ -45,7 +47,7 @@ func (worker PDFWorker) PublishNext(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	if err := worker.verifyResult(tenant, digest, artifact); err != nil {
+	if err := worker.verifyResult(ctx, tenant, digest, artifact); err != nil {
 		return err
 	}
 
@@ -75,7 +77,23 @@ func verifyExtractionManifest(root, tenant, digest, artifact string) error {
 	return verifyManifestFile(filepath.Join(root, tenant, "manifest", digest+".json"), digest, artifact)
 }
 
-func (worker PDFWorker) verifyResult(tenant, digest, artifact string) error {
+func (worker PDFWorker) verifyResult(ctx context.Context, tenant, digest, artifact string) error {
+	if worker.VerifyS3 {
+		if err := verifyExtractionManifest(worker.ArtifactRoot, tenant, digest, artifact); err != nil {
+			return err
+		}
+		info, err := os.Stat(filepath.Join(worker.ArtifactRoot, tenant, "manifest", digest+".json"))
+		if err != nil {
+			return err
+		}
+		command := exec.CommandContext(ctx, worker.Python, "-B", "-m",
+			"knowledgeos_worker.verify_artifact", tenant, digest, strconv.FormatInt(info.Size(), 10))
+		command.Dir = worker.WorkerDir
+		if err := command.Run(); err != nil {
+			return errors.New("S3 manifest verification failed")
+		}
+		return nil
+	}
 	if worker.PortableArtifactRoot == "" {
 		return verifyExtractionManifest(worker.ArtifactRoot, tenant, digest, artifact)
 	}

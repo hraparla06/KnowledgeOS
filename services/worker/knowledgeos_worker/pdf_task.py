@@ -6,13 +6,13 @@ import os
 from pathlib import Path
 import tempfile
 
-from .artifacts import ArtifactRef, FilesystemStore
+from .artifacts import ArtifactRef, FilesystemStore, S3Store
 from .pdf import MAX_PDF_BYTES, extract_pdf
 
 
 def process_pdf(
     source: Path, expected_sha256: str, output_dir: Path, *,
-    portable_store: FilesystemStore | None = None,
+    portable_store: FilesystemStore | S3Store | None = None,
 ) -> Path:
     with source.open("rb") as handle:
         payload = handle.read(MAX_PDF_BYTES + 1)
@@ -39,15 +39,32 @@ def process_pdf(
     return destination
 
 
+def configured_store() -> FilesystemStore | S3Store | None:
+    root = os.getenv("KNOWLEDGEOS_PORTABLE_ARTIFACT_ROOT")
+    endpoint = os.getenv("KNOWLEDGEOS_ARTIFACT_S3_ENDPOINT")
+    bucket = os.getenv("KNOWLEDGEOS_ARTIFACT_S3_BUCKET")
+    if bool(endpoint) != bool(bucket) or (root and endpoint):
+        raise ValueError("configure one portable filesystem root or an explicit S3 endpoint and bucket")
+    if endpoint and bucket:
+        import boto3
+        from botocore.config import Config
+
+        return S3Store(boto3.client(
+            "s3", endpoint_url=endpoint, region_name="us-east-1",
+            config=Config(connect_timeout=3, read_timeout=5,
+                          retries={"total_max_attempts": 2},
+                          s3={"addressing_style": "path"}),
+        ), bucket)
+    return FilesystemStore(Path(root)) if root else None
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("source", type=Path)
     parser.add_argument("sha256")
     parser.add_argument("output_dir", type=Path)
     args = parser.parse_args()
-    root = os.getenv("KNOWLEDGEOS_PORTABLE_ARTIFACT_ROOT")
-    store = FilesystemStore(Path(root)) if root else None
-    print(process_pdf(args.source, args.sha256, args.output_dir, portable_store=store).name)
+    print(process_pdf(args.source, args.sha256, args.output_dir, portable_store=configured_store()).name)
 
 
 if __name__ == "__main__":

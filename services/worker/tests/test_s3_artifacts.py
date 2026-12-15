@@ -51,3 +51,53 @@ class S3ArtifactTest(unittest.TestCase):
             store.get("alice", ref)
         with self.assertRaises(ValueError):
             store.put("alice", ref, data)
+
+    def test_pdf_worker_writes_verified_manifest(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from unittest.mock import patch
+
+        from knowledgeos_worker.pdf_task import configured_store, process_pdf
+        from knowledgeos_worker.verify_artifact import main as verify
+        from test_pdf import pdf_fixture
+
+        endpoint = os.environ["KNOWLEDGEOS_TEST_S3_ENDPOINT"]
+        if urlsplit(endpoint).hostname not in ("localhost", "127.0.0.1", "::1"):
+            self.fail("the artifact test requires a loopback S3 endpoint")
+        bucket = "knowledgeos-test-" + uuid4().hex
+        with patch.dict(os.environ, {
+            "KNOWLEDGEOS_ARTIFACT_S3_ENDPOINT": endpoint,
+            "KNOWLEDGEOS_ARTIFACT_S3_BUCKET": bucket,
+            "KNOWLEDGEOS_PORTABLE_ARTIFACT_ROOT": "",
+        }):
+            store = configured_store()
+        store.client.create_bucket(Bucket=bucket)
+        self.addCleanup(store.client.delete_bucket, Bucket=bucket)
+        self.addCleanup(self._delete_objects, store, bucket)
+
+        with TemporaryDirectory() as temporary:
+            directory = Path(temporary)
+            pdf = pdf_fixture()
+            source = directory / "source.pdf"
+            source.write_bytes(pdf)
+            digest = sha256(pdf).hexdigest()
+            manifest = process_pdf(source, digest, directory, portable_store=store)
+            payload = manifest.read_bytes()
+            ref = ArtifactRef("local", "manifest", 1, manifest.stem, len(payload))
+            self.assertEqual(store.get("local", ref), payload)
+            self.assertEqual(process_pdf(source, digest, directory, portable_store=store), manifest)
+            with patch.dict(os.environ, {
+                "KNOWLEDGEOS_ARTIFACT_S3_ENDPOINT": endpoint,
+                "KNOWLEDGEOS_ARTIFACT_S3_BUCKET": bucket,
+                "KNOWLEDGEOS_PORTABLE_ARTIFACT_ROOT": "",
+            }), patch("sys.argv", ["verify_artifact", "local", ref.sha256, str(ref.size)]):
+                verify()
+                store.client.put_object(Bucket=bucket, Key=ref.key(), Body=b"corrupt")
+                with self.assertRaises(ValueError):
+                    verify()
+
+
+    @staticmethod
+    def _delete_objects(store, bucket):
+        for item in store.client.list_objects_v2(Bucket=bucket).get("Contents", []):
+            store.client.delete_object(Bucket=bucket, Key=item["Key"])
