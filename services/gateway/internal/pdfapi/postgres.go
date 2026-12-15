@@ -22,6 +22,7 @@ type PostgresBackend struct {
 	Jobs                 *sql.DB
 	ArtifactRoot         string
 	PortableArtifactRoot string
+	S3ManifestReads      bool
 }
 
 const localTenant = "local"
@@ -147,7 +148,7 @@ func (backend PostgresBackend) Search(ctx context.Context, query SearchRequest) 
 			return result, err
 		}
 		result.GenerationByCollection[collection] = generation
-		hits, err := readManifest(backend.ArtifactRoot, backend.PortableArtifactRoot, digest, version)
+		hits, err := backend.readPublishedManifest(ctx, digest, version)
 		if err != nil {
 			return result, err
 		}
@@ -200,6 +201,10 @@ func readManifest(root, portableRoot, digest, version string) ([]Hit, error) {
 	if err != nil {
 		return nil, err
 	}
+	return decodeManifest(data, digest, version)
+}
+
+func decodeManifest(data []byte, digest, version string) ([]Hit, error) {
 	checksum := sha256.Sum256(data)
 	if len(data) > 32<<20 || hex.EncodeToString(checksum[:]) != digest {
 		return nil, errors.New("manifest failed content verification")

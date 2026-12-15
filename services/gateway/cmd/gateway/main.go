@@ -33,6 +33,7 @@ func main() {
 		handler = pdfapi.NewHandler(token, pdfapi.PostgresBackend{
 			Catalog: catalog, Jobs: jobs, ArtifactRoot: root,
 			PortableArtifactRoot: os.Getenv("KNOWLEDGEOS_PORTABLE_ARTIFACT_ROOT"),
+			S3ManifestReads:      os.Getenv("KNOWLEDGEOS_ARTIFACT_S3_ENDPOINT") != "",
 		})
 	}
 	server := &http.Server{

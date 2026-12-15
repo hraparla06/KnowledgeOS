@@ -11,6 +11,9 @@ compose() {
     if [ "${KNOWLEDGEOS_TEST_CRASH:-0}" = 1 ]; then
         set -- -f "$scratch/crash.yaml" "$@"
     fi
+    if [ "${KNOWLEDGEOS_TEST_S3_RUNTIME:-0}" = 1 ]; then
+        set -- -f compose.s3.yaml "$@"
+    fi
     docker compose -p "$project" -f compose.yaml -f compose.pdf.yaml "$@"
 }
 cleanup() {
@@ -57,6 +60,14 @@ for text in ("FirstNeedle", "SecondNeedle", "JOURNAL"):
 PY
 
 compose up -d --build --wait --wait-timeout 120
+if [ "${KNOWLEDGEOS_TEST_S3_RUNTIME:-0}" = 1 ]; then
+    compose exec -T -w /opt/artifact-worker gateway /opt/artifact-python/bin/python - <<'PY_S3'
+from knowledgeos_worker.pdf_task import configured_store
+
+store = configured_store()
+store.client.create_bucket(Bucket=store.bucket)
+PY_S3
+fi
 compose exec -T orchestrator /opt/worker-python/bin/python -c "$(cat services/worker/tests/raster_pdf.py)" \
     < "$scratch/JOURNAL.pdf" > "$scratch/scan.pdf"
 mv "$scratch/scan.pdf" "$scratch/JOURNAL.pdf"

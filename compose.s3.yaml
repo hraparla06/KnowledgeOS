@@ -1,0 +1,18 @@
+services:
+  orchestrator:
+    build:
+      args:
+        KNOWLEDGEOS_ENABLE_S3: "1"
+    environment: &s3-environment
+      KNOWLEDGEOS_ARTIFACT_S3_ENDPOINT: ${KNOWLEDGEOS_ARTIFACT_S3_ENDPOINT:?set local S3 endpoint}
+      KNOWLEDGEOS_ARTIFACT_S3_BUCKET: ${KNOWLEDGEOS_ARTIFACT_S3_BUCKET:?set local S3 bucket}
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:?set local S3 access key}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:?set local S3 secret key}
+      AWS_EC2_METADATA_DISABLED: "true"
+
+  gateway:
+    build:
+      target: s3
+      additional_contexts:
+        worker: ./services/worker
+    environment: *s3-environment
