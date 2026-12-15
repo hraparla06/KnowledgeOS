@@ -167,6 +167,14 @@ for manifest in manifests:
     assert data == manifest.read_bytes()
 PY_PORTABLE
         fi
+        if [ "${KNOWLEDGEOS_TEST_S3_RUNTIME:-0}" = 1 ]; then
+            # Exercise the S3 search path with no local manifest metadata available.
+            compose exec -T orchestrator mv /artifacts/local/manifest /artifacts/local/manifest-before-s3-check
+            api -H 'Content-Type: application/json' \
+                --data '{"collection_ids":["default"],"query":"FirstNeedle"}' \
+                "$endpoint/v1/search" | python3 -c 'import json,sys; assert any(
+                    hit["snippet"].strip() == "FirstNeedle" for hit in json.load(sys.stdin)["hits"])'
+        fi
         printf '%s\n' 'PDF stack smoke passed: native PDFs and the scanned PDF returned searchable page evidence.'
         exit 0
     fi

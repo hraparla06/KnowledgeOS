@@ -74,6 +74,11 @@ class S3Store:
         self.client = client
         self.bucket = bucket
 
+    def manifest_reference(self, tenant: str, digest: str) -> ArtifactRef:
+        key = ArtifactRef(tenant, "manifest", 1, digest, 0).key()
+        result = self.client.head_object(Bucket=self.bucket, Key=key)
+        return ArtifactRef(tenant, "manifest", 1, digest, result["ContentLength"])
+
     def get(self, tenant: str, ref: ArtifactRef) -> bytes:
         ref.authorize(tenant)
         try:

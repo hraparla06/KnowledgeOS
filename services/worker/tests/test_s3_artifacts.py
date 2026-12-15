@@ -90,8 +90,14 @@ class S3ArtifactTest(unittest.TestCase):
                 "KNOWLEDGEOS_ARTIFACT_S3_ENDPOINT": endpoint,
                 "KNOWLEDGEOS_ARTIFACT_S3_BUCKET": bucket,
                 "KNOWLEDGEOS_PORTABLE_ARTIFACT_ROOT": "",
-            }), patch("sys.argv", ["verify_artifact", "local", ref.sha256, str(ref.size)]):
-                verify()
+            }), patch("sys.argv", ["verify_artifact", "local", ref.sha256, "--emit"]):
+                from io import BytesIO
+                from types import SimpleNamespace
+
+                output = BytesIO()
+                with patch("sys.stdout", SimpleNamespace(buffer=output)):
+                    verify()
+                self.assertEqual(output.getvalue(), payload)
                 store.client.put_object(Bucket=bucket, Key=ref.key(), Body=b"corrupt")
                 with self.assertRaises(ValueError):
                     verify()
