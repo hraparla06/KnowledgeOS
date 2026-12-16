@@ -1,12 +1,18 @@
 # KnowledgeOS
 
-Search your documents and recordings and jump straight to the passage, page, or timestamp that matched. KnowledgeOS runs locally and can search without a language model.
+KnowledgeOS is a local-first search engine for research libraries. Search across documents and recordings and open the exact page, passage, or timestamp behind a result. Use an optional local model to ask questions and follow citations back to the original material. Search works without a language model.
 
-[Quick start](#quick-start) · [Architecture](#architecture) · [PDF ingestion](#pdf-ingestion) · [Search and answers](#search-and-answers) · [Repository map](#repository-map)
+[What you can do](#what-you-can-do) · [Try it locally](#try-it-locally) · [Architecture](#architecture) · [PDF ingestion](#pdf-ingestion) · [Search and answers](#search-and-answers)
 
-## Quick start
+## What you can do
 
-With Docker running, try the PDF smoke test. It imports two sample PDFs and checks that both return page references.
+- **Build a searchable library.** Collect PDFs, notes, slides, and recordings in one place. OCR makes scanned pages searchable.
+- **Find evidence by wording or meaning.** Search for an exact phrase, describe the idea in your own words, or look for a visual match.
+- **Check the original source.** Open the matching page or timestamp. When you ask a question, use the answer’s citations to verify it against the source.
+
+## Try it locally
+
+From the repository root with Docker running, run the PDF smoke test. It imports two native PDFs and one scanned PDF, then checks that all three return searchable page evidence.
 
 ```bash
 ./scripts/test-pdf-stack.sh
@@ -31,7 +37,7 @@ Run `make test` with Go, Python, Rust, Cargo, and `protoc` installed. Run `./scr
 
 ## Architecture
 
-The gateway handles client requests. The catalog owns document versions, access rules, and which index generation is live. The orchestrator sends background work to workers through JetStream. Workers store originals and derived artifacts by checksum, and search reads verified index snapshots.
+Go handles API requests and durable job orchestration. Python owns ingestion, retrieval, and inference. Rust powers lexical indexing through Tantivy. PostgreSQL tracks source versions and publication state, and workers store originals and derived artifacts by checksum.
 
 ```mermaid
 flowchart TD
@@ -88,7 +94,7 @@ flowchart TD
     S --> V
 ```
 
-Docker Compose is the local setup. The server design adds Kubernetes, tenant permissions, and S3-compatible storage. See the [architecture decisions](docs/architecture/ARCHITECTURE.md) and [benchmark plan](docs/architecture/BENCHMARKS.md) for the trade-offs, including how JetStream and Kafka will be compared.
+Docker Compose provides the local setup. The server architecture uses Kubernetes, tenant-scoped access, and S3-compatible storage. The [architecture documentation](docs/architecture/ARCHITECTURE.md) explains service boundaries and persistence choices. The [benchmark methodology](docs/architecture/BENCHMARKS.md) defines the JetStream and Kafka comparison.
 
 ## PDF ingestion
 
@@ -124,7 +130,7 @@ sequenceDiagram
 
 ## Search and answers
 
-The search design combines keyword matches from Tantivy with semantic and visual matches from FAISS. Each hit points back to the original source version. Optional model-generated answers use the retrieved evidence and flag unsupported claims.
+Hybrid retrieval combines keyword matches from Tantivy with semantic and visual matches from FAISS. Each hit points back to the original source version. Optional model-generated answers use the retrieved evidence and flag unsupported claims.
 
 ```mermaid
 flowchart TD
@@ -151,4 +157,4 @@ flowchart TD
 | [contracts/](contracts/) | Protobuf and OpenAPI definitions |
 | [scripts/](scripts/) and [tests/](tests/) | Local checks, smoke tests, and contract tests |
 | [experiments/compatibility/](experiments/compatibility/) | PDFium, FAISS, and Tantivy probes |
-| [docs/architecture/](docs/architecture/) | [Product specification](docs/architecture/PROJECT_SPEC.md), [roadmap](docs/architecture/IMPLEMENTATION_PLAN.md), and [verification plan](docs/architecture/VERIFICATION.md) |
+| [docs/architecture/](docs/architecture/) | [Product specification](docs/architecture/PROJECT_SPEC.md), [architecture](docs/architecture/ARCHITECTURE.md), and [verification](docs/architecture/VERIFICATION.md) |
