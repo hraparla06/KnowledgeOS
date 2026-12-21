@@ -2,13 +2,35 @@
 
 KnowledgeOS is a local-first search engine for research libraries. Search across documents and recordings and open the exact page, passage, or timestamp behind a result. Use an optional local model to ask questions and follow citations back to the original material. Search works without a language model.
 
-[What you can do](#what-you-can-do) · [Try it locally](#try-it-locally) · [Architecture](#architecture) · [PDF ingestion](#pdf-ingestion) · [Search and answers](#search-and-answers)
+[What you can do](#what-you-can-do) · [Product previews](#product-previews) · [Try it locally](#try-it-locally) · [Architecture](#architecture) · [PDF ingestion](#pdf-ingestion) · [Search and answers](#search-and-answers)
 
 ## What you can do
 
 - **Build a searchable library.** Collect PDFs, notes, slides, and recordings in one place. OCR makes scanned pages searchable.
 - **Find evidence by wording or meaning.** Search for an exact phrase, describe the idea in your own words, or look for a visual match.
 - **Check the original source.** Open the matching page or timestamp. When you ask a question, use the answer’s citations to verify it against the source.
+
+## Product previews
+
+### Home
+
+![KnowledgeOS home with recent materials and research collections](docs/previews/knowledgeos-home.webp)
+
+Open a collection, add materials, or start a search from the same workspace.
+
+### Multimodal search
+
+![Linear algebra search results from a lecture recording, a PDF, and Python code](docs/previews/knowledgeos-search.webp)
+
+An eigenvalue query surfaces a lecture at 18:24, a matching PDF page, and a Python example.
+
+### AI research assistant
+
+![Photosynthesis and cellular respiration comparison with three cited sources](docs/previews/knowledgeos-ask.webp)
+
+Compare two concepts in one answer, then open the cited pages to check the evidence.
+
+[View all seven product previews](docs/previews/README.md)
 
 ## Try it locally
 
