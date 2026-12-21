@@ -2,6 +2,14 @@
 
 KnowledgeOS is a local-first search engine for research libraries. Search across documents and recordings and open the exact page, passage, or timestamp behind a result. Use an optional local model to ask questions and follow citations back to the original material. Search works without a language model.
 
+## Product walkthrough
+
+[![Video preview showing a linear algebra search in KnowledgeOS](docs/previews/knowledgeos-walkthrough-poster.png)](https://cdn.jsdelivr.net/gh/hraparla06/KnowledgeOS@b8f14ea/docs/previews/knowledgeos-walkthrough.mp4)
+
+[▶ Play the product walkthrough (0:43)](https://cdn.jsdelivr.net/gh/hraparla06/KnowledgeOS@b8f14ea/docs/previews/knowledgeos-walkthrough.mp4)
+
+See how to find a lecture timestamp, check a cited answer, and open the original document.
+
 [What you can do](#what-you-can-do) · [Product previews](#product-previews) · [Try it locally](#try-it-locally) · [Architecture](#architecture) · [PDF ingestion](#pdf-ingestion) · [Search and answers](#search-and-answers)
 
 ## What you can do
@@ -17,14 +25,6 @@ KnowledgeOS is a local-first search engine for research libraries. Search across
 ![KnowledgeOS home with recent materials and research collections](docs/previews/knowledgeos-home.webp)
 
 Open a collection, add materials, or start a search from the same workspace.
-
-### Product walkthrough
-
-![43-second KnowledgeOS walkthrough showing search, citations, and the document reader](docs/previews/knowledgeos-walkthrough.gif)
-
-[Open the original MP4](docs/previews/knowledgeos-walkthrough.mp4)
-
-See how to find a lecture timestamp, check a cited answer, and open the original document.
 
 ### Multimodal search
 
