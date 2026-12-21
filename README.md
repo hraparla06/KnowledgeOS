@@ -18,17 +18,19 @@ KnowledgeOS is a local-first search engine for research libraries. Search across
 
 Open a collection, add materials, or start a search from the same workspace.
 
+### Product walkthrough
+
+![43-second KnowledgeOS walkthrough showing search, citations, and the document reader](docs/previews/knowledgeos-walkthrough.gif)
+
+[Open the original MP4](docs/previews/knowledgeos-walkthrough.mp4)
+
+See how to find a lecture timestamp, check a cited answer, and open the original document.
+
 ### Multimodal search
 
 ![Linear algebra search results from a lecture recording, a PDF, and Python code](docs/previews/knowledgeos-search.webp)
 
 An eigenvalue query surfaces a lecture at 18:24, a matching PDF page, and a Python example.
-
-### AI research assistant
-
-![Photosynthesis and cellular respiration comparison with three cited sources](docs/previews/knowledgeos-ask.webp)
-
-Compare two concepts in one answer, then open the cited pages to check the evidence.
 
 [View all seven product previews](docs/previews/README.md)
 
