@@ -4,7 +4,7 @@ KnowledgeOS is a local-first search engine for research libraries. Search across
 
 ## Product walkthrough
 
-[![Play the KnowledgeOS walkthrough showing a linear algebra search](docs/previews/knowledgeos-walkthrough-poster.png)](https://cdn.jsdelivr.net/gh/hraparla06/KnowledgeOS@1a03ec27c86d391ee2e5f6fd53081377a290a56f/docs/previews/knowledgeos-walkthrough-clean.mp4)
+[![Play the KnowledgeOS walkthrough showing a linear algebra search](docs/previews/product-walkthrough-poster.png)](https://cdn.jsdelivr.net/gh/hraparla06/KnowledgeOS@1a03ec27c86d391ee2e5f6fd53081377a290a56f/docs/previews/knowledgeos-walkthrough-clean.mp4)
 
 [▶ Play the product walkthrough (0:43)](https://cdn.jsdelivr.net/gh/hraparla06/KnowledgeOS@1a03ec27c86d391ee2e5f6fd53081377a290a56f/docs/previews/knowledgeos-walkthrough-clean.mp4)
 
@@ -22,13 +22,13 @@ Find a lecture timestamp, follow a citation to its source, and open the matching
 
 ### Home
 
-![KnowledgeOS home with recent materials and research collections](docs/previews/knowledgeos-home.webp)
+![KnowledgeOS home with recent materials and research collections](docs/previews/home-workspace.webp)
 
 Open a collection, add materials, or start a search from the same workspace.
 
 ### Multimodal search
 
-![Linear algebra search results from a lecture recording, a PDF, and Python code](docs/previews/knowledgeos-search.webp)
+![Linear algebra search results from a lecture recording, a PDF, and Python code](docs/previews/search-workspace.webp)
 
 An eigenvalue query surfaces a lecture at 18:24, a matching PDF page, and a Python example.
 
