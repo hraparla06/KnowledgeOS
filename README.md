@@ -4,13 +4,13 @@ KnowledgeOS is a local-first search engine for research libraries. Search across
 
 ## Product walkthrough
 
-[![Video preview showing a linear algebra search in KnowledgeOS](docs/previews/knowledgeos-walkthrough-poster.png)](https://cdn.jsdelivr.net/gh/hraparla06/KnowledgeOS@b8f14ea/docs/previews/knowledgeos-walkthrough.mp4)
+[![Play the KnowledgeOS walkthrough showing a linear algebra search](docs/previews/knowledgeos-walkthrough-poster.png)](https://cdn.jsdelivr.net/gh/hraparla06/KnowledgeOS@1a03ec27c86d391ee2e5f6fd53081377a290a56f/docs/previews/knowledgeos-walkthrough-clean.mp4)
 
-[▶ Play the product walkthrough (0:43)](https://cdn.jsdelivr.net/gh/hraparla06/KnowledgeOS@b8f14ea/docs/previews/knowledgeos-walkthrough.mp4)
+[▶ Play the product walkthrough (0:43)](https://cdn.jsdelivr.net/gh/hraparla06/KnowledgeOS@1a03ec27c86d391ee2e5f6fd53081377a290a56f/docs/previews/knowledgeos-walkthrough-clean.mp4)
 
-See how to find a lecture timestamp, check a cited answer, and open the original document.
+Find a lecture timestamp, follow a citation to its source, and open the matching document in the reader.
 
-[What you can do](#what-you-can-do) · [Product previews](#product-previews) · [Try it locally](#try-it-locally) · [Architecture](#architecture) · [PDF ingestion](#pdf-ingestion) · [Search and answers](#search-and-answers)
+[What you can do](#what-you-can-do) · [Product screenshots](#product-screenshots) · [Try it locally](#try-it-locally) · [Architecture](#architecture) · [PDF ingestion](#pdf-ingestion) · [Search and answers](#search-and-answers)
 
 ## What you can do
 
@@ -18,7 +18,7 @@ See how to find a lecture timestamp, check a cited answer, and open the original
 - **Find evidence by wording or meaning.** Search for an exact phrase, describe the idea in your own words, or look for a visual match.
 - **Check the original source.** Open the matching page or timestamp. When you ask a question, use the answer’s citations to verify it against the source.
 
-## Product previews
+## Product screenshots
 
 ### Home
 
@@ -32,11 +32,11 @@ Open a collection, add materials, or start a search from the same workspace.
 
 An eigenvalue query surfaces a lecture at 18:24, a matching PDF page, and a Python example.
 
-[View all seven product previews](docs/previews/README.md)
+[View the full product gallery](docs/previews/README.md)
 
 ## Try it locally
 
-From the repository root with Docker running, run the PDF smoke test. It imports two native PDFs and one scanned PDF, then checks that all three return searchable page evidence.
+Start Docker and run this command from the repository root to try PDF search. It imports two text PDFs and one scanned PDF, then checks that each returns a matching page with source evidence.
 
 ```bash
 ./scripts/test-pdf-stack.sh
@@ -118,7 +118,7 @@ flowchart TD
     S --> V
 ```
 
-Docker Compose provides the local setup. The server architecture uses Kubernetes, tenant-scoped access, and S3-compatible storage. The [architecture documentation](docs/architecture/ARCHITECTURE.md) explains service boundaries and persistence choices. The [benchmark methodology](docs/architecture/BENCHMARKS.md) defines the JetStream and Kafka comparison.
+Docker Compose runs the local stack. PostgreSQL stores catalog and job state, JetStream delivers work, and the artifact store keeps source files and extraction results on the filesystem or in S3-compatible storage. The [benchmark methodology](docs/architecture/BENCHMARKS.md) defines the JetStream and Kafka comparison.
 
 ## PDF ingestion
 
@@ -181,4 +181,4 @@ flowchart TD
 | [contracts/](contracts/) | Protobuf and OpenAPI definitions |
 | [scripts/](scripts/) and [tests/](tests/) | Local checks, smoke tests, and contract tests |
 | [experiments/compatibility/](experiments/compatibility/) | PDFium, FAISS, and Tantivy probes |
-| [docs/architecture/](docs/architecture/) | [Product specification](docs/architecture/PROJECT_SPEC.md), [architecture](docs/architecture/ARCHITECTURE.md), and [verification](docs/architecture/VERIFICATION.md) |
+| [docs/architecture/](docs/architecture/) | Service design, architecture decisions, and verification |
